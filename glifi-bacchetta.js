@@ -211,7 +211,7 @@
     }
 
     // libera: tenere ferma la punta arma il tratto, muoverla lo comincia
-    if (m.strumento && m.strumento.tipo === 'dita') { m.armata = false; m.fermoDa = 0; return; }
+    if (m.strumento && (m.strumento.tipo === 'dita' || m.strumento.tipo === 'spada')) { m.armata = false; m.fermoDa = 0; return; }
     if (m.velocita < VF) {
       if (!m.fermoDa) m.fermoDa = t;
       if (t - m.fermoDa >= C.BACCHETTA_ATTESA && !m.armata) { m.armata = true; G.suona('armata'); }

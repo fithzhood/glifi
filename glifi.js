@@ -170,7 +170,7 @@
     const x = m.punta.x, y = m.punta.y;
     c.save();
     if (m.stato === 'disegna') { c.fillStyle = '#fff3d6'; c.beginPath(); c.arc(x, y, 7, 0, 6.283); c.fill(); }
-    else if (m.stato === 'libera' && !(m.strumento && m.strumento.tipo === 'dita')) {
+    else if (m.stato === 'libera' && !(m.strumento && (m.strumento.tipo === 'dita' || m.strumento.tipo === 'spada'))) {
       const k = G.caricaArmamento(m);
       c.strokeStyle = 'rgba(227,194,126,0.35)'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 16, 0, 6.283); c.stroke();
       if (k > 0) { c.strokeStyle = '#e3c27e'; c.lineWidth = k >= 1 ? 4 : 3; c.beginPath(); c.arc(x, y, 16, -Math.PI / 2, -Math.PI / 2 + k * 6.283); c.stroke(); }

@@ -364,9 +364,73 @@
     S.strumenti.push(s); m.strumento = s;
     G.suona('raffica', { tono: 1.8 });
   };
+  // La lama: l'elsa sta sulla punta, la lama a riposo punta in alto e quando si colpisce
+  // resta indietro rispetto al movimento, come una spada vera che fende l'aria.
+  const RIPOSO = -Math.PI / 2 + 0.35;
+  const giro = a => { while (a > Math.PI) a -= 6.283; while (a < -Math.PI) a += 6.283; return a; };
+  function aggiornaLama(s, m, dt) {
+    if (s.ang === undefined) { s.ang = RIPOSO; s.va = 0; s.nascita = G.ora; s.scia = []; G.esplosione('luce', m.punta.x, m.punta.y, 30, 60, 300, 0.6, 8); }
+    const v = Math.hypot(m.vel.x, m.vel.y);
+    let bersaglio = RIPOSO;
+    if (v > 150) bersaglio = RIPOSO + giro(Math.atan2(-m.vel.y, -m.vel.x) - RIPOSO) * Math.min(1, (v - 150) / 700) * 0.9;
+    s.va += (giro(bersaglio - s.ang) * 70 - s.va * 13) * dt;
+    s.ang = giro(s.ang + s.va * dt);
+    const cresci = Math.min(1, (G.ora - s.nascita) / 0.35), L = 0.32 * G.H * cresci;
+    s.hx = m.punta.x; s.hy = m.punta.y; s.L = L; s.veloce = v;
+    s.bx = s.hx + Math.cos(s.ang) * L; s.by = s.hy + Math.sin(s.ang) * L;
+    s.scia.push({ hx: s.hx, hy: s.hy, bx: s.bx, by: s.by, t: S.t });
+    while (s.scia.length && S.t - s.scia[0].t > 0.16) s.scia.shift();
+    if (v > 0.9 * G.H && Math.random() < 0.6) G.emetti('scintilla', s.bx, s.by, rnd(-100, 100), rnd(-100, 100), 0.3, 1.4, { col: '#ffe3ec' });
+  }
+  function disegnaLama(ctx) {
+    const s = S.strumenti.find(q => q.tipo === 'spada');
+    if (!s || s.ang === undefined || !mano(s.slot)) return;
+    const resta = s.fine - G.ora, alfa = clamp(Math.min((G.ora - s.nascita) / 0.25, resta / 0.4), 0, 1);
+    const L = Math.max(1, s.L), w = L * 0.05;
+    // fendente: un nastro di luce fra elsa e punta delle posizioni appena passate
+    if (s.scia.length > 1 && s.veloce > 0.6 * G.H) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (let i = 1; i < s.scia.length; i++) {
+        const a = s.scia[i - 1], b = s.scia[i], k = i / s.scia.length;
+        ctx.globalAlpha = 0.2 * k * alfa; ctx.fillStyle = '#ffb3c7';
+        ctx.beginPath(); ctx.moveTo(a.hx, a.hy); ctx.lineTo(a.bx, a.by); ctx.lineTo(b.bx, b.by); ctx.lineTo(b.hx, b.hy); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+    ctx.save(); ctx.globalAlpha = alfa; ctx.translate(s.hx, s.hy); ctx.rotate(s.ang + Math.PI / 2);
+    ctx.lineJoin = 'round';
+    // impugnatura, verso il basso: copre il corpo della penna
+    ctx.fillStyle = '#4a2c1c'; ctx.strokeStyle = '#2a170e'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.roundRect(-L * 0.022, L * 0.02, L * 0.044, L * 0.2, L * 0.01); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(120,80,50,0.9)'; ctx.lineWidth = 1;
+    for (let k = 0; k < 6; k++) { const y = L * (0.04 + k * 0.03); ctx.beginPath(); ctx.moveTo(-L * 0.022, y); ctx.lineTo(L * 0.022, y + L * 0.018); ctx.stroke(); }
+    const oro = ctx.createLinearGradient(0, -L * 0.03, 0, L * 0.03); oro.addColorStop(0, '#ffe9a8'); oro.addColorStop(1, '#b8862f');
+    ctx.fillStyle = oro; ctx.strokeStyle = '#7a5418';
+    ctx.beginPath(); ctx.arc(0, L * 0.235, L * 0.032, 0, 6.283); ctx.fill(); ctx.stroke(); // pomolo
+    ctx.beginPath(); ctx.roundRect(-L * 0.14, -L * 0.022, L * 0.28, L * 0.04, L * 0.02); ctx.fill(); ctx.stroke(); // guardia
+    ctx.fillStyle = '#ff8fb0'; ctx.beginPath(); ctx.arc(0, -L * 0.002, L * 0.016, 0, 6.283); ctx.fill(); // gemma
+    // lama
+    const forma = () => { ctx.beginPath(); ctx.moveTo(-w / 2, -L * 0.022); ctx.lineTo(-w / 2, -L * 0.86); ctx.lineTo(0, -L); ctx.lineTo(w / 2, -L * 0.86); ctx.lineTo(w / 2, -L * 0.022); ctx.closePath(); };
+    const acciaio = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
+    acciaio.addColorStop(0, '#8f98a3'); acciaio.addColorStop(0.45, '#f6f9fc'); acciaio.addColorStop(0.55, '#dfe5ea'); acciaio.addColorStop(1, '#a9b2bb');
+    if (s.veloce > 0.6 * G.H) { ctx.shadowColor = '#ff9fc0'; ctx.shadowBlur = 18; }
+    forma(); ctx.fillStyle = acciaio; ctx.fill(); ctx.shadowBlur = 0;
+    ctx.strokeStyle = '#5f6872'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = 'rgba(90,100,110,0.6)'; ctx.beginPath(); ctx.moveTo(0, -L * 0.06); ctx.lineTo(0, -L * 0.8); ctx.stroke(); // scanalatura
+    // riflesso che scorre lungo la lama
+    ctx.save(); forma(); ctx.clip();
+    const yb = -L * ((S.t * 0.7) % 1.6);
+    const luce = ctx.createLinearGradient(0, yb - L * 0.12, 0, yb + L * 0.12);
+    luce.addColorStop(0, 'rgba(255,255,255,0)'); luce.addColorStop(0.5, 'rgba(255,255,255,0.9)'); luce.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = luce; ctx.fillRect(-w, yb - L * 0.12, w * 2, L * 0.24);
+    ctx.restore();
+    ctx.restore();
+  }
+
   function aggiornaSpada(dt) {
     const s = S.strumenti.find(q => q.tipo === 'spada');
     const m = s && mano(s.slot), veloce = 0.9 * G.H, lento = 0.45 * G.H;
+    if (s && m) aggiornaLama(s, m, dt);
     if (m && m.velocita > veloce) {
       if (!X.fendente) X.fendente = { punti: [] };
       X.fendente.punti.push({ x: m.punta.x, y: m.punta.y, t: S.t });
@@ -626,8 +690,8 @@
         }
       }
       disegnaCariche(ctx);
-      disegnaFendente(ctx);
       if (disegnaFamiglio) disegnaFamiglio(c);
+      disegnaLama(ctx);
     });
   };
   function disegnaPrisma(ctx, pr) {
