@@ -1,0 +1,51 @@
+# DESIGN.md — Glifi
+
+## Soggetto e persone
+Magie fatte con le mani davanti alla webcam del PC. Chi gioca sta in piedi o seduto davanti
+allo schermo, senza tastiera in mano. Deve sentire che lo schermo è un vetro fra lui e un
+mondo che reagisce: si brucia, si ghiaccia, si appanna, si rompe.
+
+## Regola del gioco
+Glifo (disegnato col pizzico pollice-indice) + gesto = magia. Il glifo sceglie l'elemento,
+il gesto la forma. Griglia 5×4 in `glifi-config.js`, modificabile senza toccare il resto.
+"Spingere" va sempre verso il vetro: l'impatto cade dove sta la mano.
+Tutto ciò che resta a schermo si congeda rifacendo la stessa magia.
+
+## Colori (uno per elemento, sono il significato)
+- Brace #ff8a2b: fuoco
+- Brina #a8e6ff: gelo
+- Lampo #fff1a0: fulmine
+- Salvia #b8e8c4: vento
+- Ottone #e3c27e: arcano, il famiglio, l'interfaccia
+- Carbone #14110e: fondo dei pannelli (pieno, nessun vetro smerigliato). Il quasi nero qui è voluto:
+  gli effetti sono luce, e su un fondo scuro si leggono; anche lo sfondo della modalità mouse è una stanza buia.
+- L'ombra sotto il nome della magia serve a leggerlo sopra il video, non è un bagliore decorativo.
+
+## Tipografia
+Nomi delle magie e titolo in Palatino di sistema: è un grimorio, il carattere da libro
+antico ci sta. Etichette piccole e tasti in system-ui.
+
+## Un dettaglio caratterizzante
+Il vetro: ogni effetto "di superficie" (bruciatura, crepe, brina, nebbia, schegge) sta
+sopra al video e sotto all'interfaccia, come se la webcam guardasse attraverso una lastra.
+
+## Glossario
+glifo, gesto, magia, grimorio, famiglio. Gesti: Spingi, Alza, Pugno, Ruota.
+Glifi: Triangolo, Cerchio, Zigzag, Spirale, Infinito.
+
+## Tono per momento
+Errore: causa e rimedio ("Webcam non disponibile. Chiudi le altre app che la usano, oppure
+prova col mouse."). Glifo non riconosciuto: si dissolve in fumo, nessun testo.
+Magia lanciata: il nome compare in alto nel colore dell'elemento, poi sparisce.
+
+## Stati
+Titolo (insegna il primo glifo), caricamento modello, permesso negato, webcam assente,
+modello non scaricato, partita, grimorio aperto.
+
+## Default
+Audio spento (`localStorage glifi-audio === 'on'`). Suonano solo le corde: gli altri effetti
+sonori arriveranno dalla libreria `assets/10-audio`.
+
+## Presentazione
+Nessun HUD fisso: la mano è l'interfaccia. Il glifo carico galleggia sopra la mano con un
+anello che si consuma. Versione in piccolo nel titolo, ricavata da `?v=N`.

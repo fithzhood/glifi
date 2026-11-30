@@ -1,0 +1,155 @@
+'use strict';
+// Riconoscitore di glifi: algoritmo "$1 Unistroke" (Wobbrock, Wilson, Li 2007).
+// I modelli si generano dalle forme ideali, con più versi e punti di partenza.
+(function (G) {
+  const N = 64, LATO = 250;
+  const META_DIAG = 0.5 * Math.sqrt(2 * LATO * LATO);
+  const PHI = 0.5 * (-1 + Math.sqrt(5));
+  const AMPIEZZA = Math.PI / 4, PASSO = Math.PI / 90;
+
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  function lunghezza(p) { let d = 0; for (let i = 1; i < p.length; i++) d += dist(p[i - 1], p[i]); return d; }
+
+  function ricampiona(punti, n) {
+    const p = punti.map(q => ({ x: q.x, y: q.y }));
+    const I = lunghezza(p) / (n - 1);
+    let D = 0;
+    const out = [{ x: p[0].x, y: p[0].y }];
+    for (let i = 1; i < p.length; i++) {
+      const d = dist(p[i - 1], p[i]);
+      if (D + d >= I && d > 0) {
+        const t = (I - D) / d;
+        const q = { x: p[i - 1].x + t * (p[i].x - p[i - 1].x), y: p[i - 1].y + t * (p[i].y - p[i - 1].y) };
+        out.push(q);
+        p.splice(i, 0, q);
+        D = 0;
+      } else D += d;
+    }
+    while (out.length < n) out.push({ x: p[p.length - 1].x, y: p[p.length - 1].y });
+    return out.slice(0, n);
+  }
+  function centroide(p) { let x = 0, y = 0; for (const q of p) { x += q.x; y += q.y; } return { x: x / p.length, y: y / p.length }; }
+  function ruota(p, a) {
+    const c = centroide(p), cos = Math.cos(a), sin = Math.sin(a);
+    return p.map(q => ({ x: (q.x - c.x) * cos - (q.y - c.y) * sin + c.x, y: (q.x - c.x) * sin + (q.y - c.y) * cos + c.y }));
+  }
+  function scala(p) {
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const q of p) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
+    const w = Math.max(x1 - x0, 1e-3), h = Math.max(y1 - y0, 1e-3);
+    // Forme molto schiacciate: scala uniforme, sennò il tremolio diventa la forma
+    if (Math.min(w, h) / Math.max(w, h) < 0.25) { const s = LATO / Math.max(w, h); return p.map(q => ({ x: q.x * s, y: q.y * s })); }
+    return p.map(q => ({ x: q.x * LATO / w, y: q.y * LATO / h }));
+  }
+  function trasla(p) { const c = centroide(p); return p.map(q => ({ x: q.x - c.x, y: q.y - c.y })); }
+  // Niente rotazione all'"angolo indicativo" del $1: con la spirale il primo punto sta quasi sul
+  // baricentro e l'angolo impazzisce. Scala uniforme e ricerca della rotazione su tutto il giro.
+  function normalizza(punti) {
+    const p = ricampiona(punti, N);
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const q of p) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
+    const s = LATO / Math.max(x1 - x0, y1 - y0, 1e-3);
+    return trasla(p.map(q => ({ x: q.x * s, y: q.y * s })));
+  }
+  function distanzaPercorso(a, b) { let d = 0; for (let i = 0; i < a.length; i++) d += dist(a[i], b[i]); return d / a.length; }
+  function distanzaAngolo(p, T, a) { return distanzaPercorso(ruota(p, a), T); }
+  function migliorAngolo(p, T) {
+    let a0 = 0, f0 = Infinity;
+    for (let k = 0; k < 16; k++) { const ang = k * Math.PI / 8 - Math.PI; const f = distanzaAngolo(p, T, ang); if (f < f0) { f0 = f; a0 = ang; } }
+    let a = a0 - Math.PI / 8, b = a0 + Math.PI / 8;
+    let x1 = PHI * a + (1 - PHI) * b, f1 = distanzaAngolo(p, T, x1);
+    let x2 = (1 - PHI) * a + PHI * b, f2 = distanzaAngolo(p, T, x2);
+    while (Math.abs(b - a) > PASSO) {
+      if (f1 < f2) { b = x2; x2 = x1; f2 = f1; x1 = PHI * a + (1 - PHI) * b; f1 = distanzaAngolo(p, T, x1); }
+      else { a = x1; x1 = x2; f1 = f2; x2 = (1 - PHI) * a + PHI * b; f2 = distanzaAngolo(p, T, x2); }
+    }
+    return Math.min(f1, f2, f0);
+  }
+
+  // ---- Forme ideali (coordinate con y verso il basso) ----
+  const FORME = {
+    cerchio(giri = 1, verso = 1, a0 = -Math.PI / 2) {
+      const p = []; const n = 72;
+      for (let i = 0; i <= n; i++) { const a = a0 + verso * giri * 2 * Math.PI * i / n; p.push({ x: Math.cos(a), y: Math.sin(a) }); }
+      return p;
+    },
+    triangolo(verso = 1, inizio = 0) {
+      const v = [{ x: 0, y: -1 }, { x: 0.87, y: 0.5 }, { x: -0.87, y: 0.5 }];
+      const ord = verso > 0 ? [0, 1, 2] : [0, 2, 1];
+      const p = [];
+      for (let k = 0; k <= 3; k++) p.push(v[ord[(k + inizio) % 3]]);
+      return interpola(p, 24);
+    },
+    zigzag(segmenti = 4, inverti = false, suGiu = false) {
+      const p = [];
+      for (let i = 0; i <= segmenti; i++) p.push({ x: i / segmenti, y: ((i % 2 === 0) !== suGiu) ? 0 : 0.55 });
+      if (inverti) p.reverse();
+      return interpola(p, 16);
+    },
+    spirale(giri = 2.25, verso = 1, fuori = true) {
+      const p = []; const n = 120;
+      for (let i = 0; i <= n; i++) { const t = i / n; const r = 0.12 + 0.88 * t; const a = verso * giri * 2 * Math.PI * t; p.push({ x: r * Math.cos(a), y: r * Math.sin(a) }); }
+      return fuori ? p : p.reverse();
+    },
+    infinito(verso = 1, specchio = 1, t0 = Math.PI / 2) {
+      const p = []; const n = 96;
+      for (let i = 0; i <= n; i++) { const t = t0 + verso * 2 * Math.PI * i / n; p.push({ x: specchio * Math.cos(t), y: Math.sin(t) * Math.cos(t) }); }
+      return p;
+    },
+  };
+  function interpola(v, perLato) {
+    const p = [];
+    for (let i = 0; i < v.length - 1; i++) for (let k = 0; k < perLato; k++) {
+      const t = k / perLato; p.push({ x: v[i].x + (v[i + 1].x - v[i].x) * t, y: v[i].y + (v[i + 1].y - v[i].y) * t });
+    }
+    p.push(v[v.length - 1]);
+    return p;
+  }
+
+  const modelli = [];
+  function aggiungi(id, punti) { modelli.push({ id, punti: normalizza(punti) }); }
+  for (const v of [1, -1]) for (const g of [1, 1.12]) aggiungi('cerchio', FORME.cerchio(g, v));
+  for (const v of [1, -1]) for (const s of [0, 1, 2]) aggiungi('triangolo', FORME.triangolo(v, s));
+  for (const n of [4, 5, 6]) for (const inv of [false, true]) for (const sg of [false, true]) aggiungi('zigzag', FORME.zigzag(n, inv, sg));
+  for (const v of [1, -1]) for (const f of [true, false]) for (const g of [1.8, 2.4]) aggiungi('spirale', FORME.spirale(g, v, f));
+  for (const v of [1, -1]) for (const s of [1, -1]) for (let k = 0; k < 8; k++) aggiungi('infinito', FORME.infinito(v, s, k * Math.PI / 4));
+
+  G.riconosci = function (punti) {
+    if (!punti || punti.length < 10) return null;
+    const p = normalizza(punti);
+    const migliori = {};
+    for (const m of modelli) {
+      const d = migliorAngolo(p, m.punti);
+      if (!(m.id in migliori) || d < migliori[m.id]) migliori[m.id] = d;
+    }
+    const ord = Object.entries(migliori).sort((a, b) => a[1] - b[1]);
+    const ris = { id: ord[0][0], punteggio: 1 - ord[0][1] / META_DIAG, secondo: ord[1][0], punteggio2: 1 - ord[1][1] / META_DIAG, angoli: contaAngoli(punti) };
+    // Cerchio e triangolo fatti in fretta si somigliano: decidono gli spigoli
+    if (ris.id === 'cerchio' && ris.angoli >= 2) { ris.id = 'triangolo'; ris.punteggio = Math.max(ris.punteggio, 1 - migliori.triangolo / META_DIAG); }
+    else if (ris.id === 'triangolo' && ris.angoli === 0 && 'cerchio' in migliori) { ris.id = 'cerchio'; ris.punteggio = Math.max(ris.punteggio, 1 - migliori.cerchio / META_DIAG); }
+    return ris;
+  };
+
+  // Spigoli: punti in cui la direzione gira di colpo (più di 55° su un breve tratto)
+  function contaAngoli(punti) {
+    const p = ricampiona(punti, 48), k = 3, giri = [];
+    for (let i = k; i < p.length - k; i++) {
+      const a1 = Math.atan2(p[i].y - p[i - k].y, p[i].x - p[i - k].x), a2 = Math.atan2(p[i + k].y - p[i].y, p[i + k].x - p[i].x);
+      let d = Math.abs(a2 - a1); if (d > Math.PI) d = 2 * Math.PI - d;
+      giri.push(d);
+    }
+    let n = 0;
+    for (let i = 0; i < giri.length; i++) {
+      if (giri[i] > 55 * Math.PI / 180 && giri[i] >= (giri[i - 1] || 0) && giri[i] >= (giri[i + 1] || 0)) { n++; i += k; }
+    }
+    return n;
+  }
+
+  // Forma ideale per disegnare l'icona di un glifo (normalizzata in [-1,1])
+  G.formaGlifo = function (id) {
+    const p = { cerchio: FORME.cerchio(1), triangolo: FORME.triangolo(1), zigzag: FORME.zigzag(4).map(q => ({ x: q.x * 2 - 1, y: q.y * 1.6 - 0.45 })),
+      spirale: FORME.spirale(2.25), infinito: FORME.infinito().map(q => ({ x: q.x, y: q.y * 1.5 })) }[id];
+    return p;
+  };
+  G._FORME = FORME;
+})(typeof window !== 'undefined' ? (window.GLIFI = window.GLIFI || {}) : (globalThis.GLIFI = globalThis.GLIFI || {}));

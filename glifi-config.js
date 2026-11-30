@@ -1,0 +1,82 @@
+'use strict';
+// Costanti di taratura e griglia delle magie. Si tocca qui, non nel resto del codice.
+window.GLIFI = window.GLIFI || {};
+(function (G) {
+  G.C = {
+    // Pizzico pollice-indice (rapporto sulla misura della mano), con isteresi
+    PIZZICO_GIU: 0.33,
+    PIZZICO_SU: 0.52,
+    PIZZICO_ATTESA_LIBERA: 0.06, // s di pizzico prima che parta il tratto
+    PIZZICO_ATTESA_CARICA: 0.22, // con un glifo carico serve un pizzico più deciso
+    TRATTO_MIN_PX: 70,           // lato minimo del riquadro del glifo
+    // punteggio minimo del riconoscitore, per glifo; lo zigzag vuole anche almeno 3 spigoli veri,
+    // sennò ogni linea ondeggiante diventa un fulmine
+    SOGLIE_GLIFO: { cerchio: 0.78, triangolo: 0.77, zigzag: 0.78, spirale: 0.76, infinito: 0.74 },
+    CARICA_DURATA: 5,            // s in cui il glifo aspetta il gesto
+    CARICA_GRAZIA: 0.25,         // s dopo il glifo in cui i gesti non contano
+    PUGNO_TENUTA: 0.12,
+    SPINTA_RAPPORTO: 1.28, SPINTA_FINESTRA: 0.4,
+    ALZA_FRAZIONE: 0.15, ALZA_FINESTRA: 0.45,
+    RUOTA_GRADI: 65, RUOTA_FINESTRA: 0.6,
+    LISCIATURA: 0.45,            // 0 = nessuna, 1 = immobile
+    MANO_PERSA_GRAZIA: 0.25,
+    MAX_PARTICELLE: 2600,
+    FAMIGLIO_SONNO: 30,          // s senza magie prima che il famiglio dorma
+  };
+
+  G.ELEMENTI = {
+    fuoco:   { nome: 'Fuoco',   colore: '#ff8a2b' },
+    gelo:    { nome: 'Gelo',    colore: '#a8e6ff' },
+    fulmine: { nome: 'Fulmine', colore: '#fff1a0' },
+    vento:   { nome: 'Vento',   colore: '#b8e8c4' },
+    arcano:  { nome: 'Arcano',  colore: '#e3c27e' },
+  };
+
+  G.GLIFI = [
+    { id: 'triangolo', nome: 'Triangolo', elemento: 'fuoco' },
+    { id: 'cerchio',   nome: 'Cerchio',   elemento: 'gelo' },
+    { id: 'zigzag',    nome: 'Zigzag',    elemento: 'fulmine' },
+    { id: 'spirale',   nome: 'Spirale',   elemento: 'vento' },
+    { id: 'infinito',  nome: 'Infinito',  elemento: 'arcano' },
+  ];
+
+  G.GESTI = [
+    { id: 'spingi', nome: 'Spingi', forma: 'Scagliare' },
+    { id: 'alza',   nome: 'Alza',   forma: 'Evocare' },
+    { id: 'pugno',  nome: 'Pugno',  forma: 'Trasformare' },
+    { id: 'ruota',  nome: 'Ruota',  forma: 'Strumento' },
+  ];
+
+  G.GRIGLIA = {
+    triangolo: { spingi: 'pallaDiFuoco',   alza: 'falo',         pugno: 'cartaCheBrucia', ruota: 'ditaArdenti' },
+    cerchio:   { spingi: 'dardiDiGhiaccio', alza: 'nuvolaDiNeve', pugno: 'glaciazione',    ruota: 'caleidoscopio' },
+    zigzag:    { spingi: 'saetta',         alza: 'sferaDiPlasma', pugno: 'temporale',     ruota: 'cordeElettriche' },
+    spirale:   { spingi: 'raffica',        alza: 'foglie',       pugno: 'nebbia',         ruota: 'vortice' },
+    infinito:  { spingi: 'eco',            alza: 'famiglio',     pugno: 'contromagia',    ruota: 'clessidra' },
+  };
+
+  G.NOMI = {
+    pallaDiFuoco: 'Palla di fuoco', falo: 'Falò', cartaCheBrucia: 'Carta che brucia', ditaArdenti: 'Dita ardenti',
+    dardiDiGhiaccio: 'Dardi di ghiaccio', nuvolaDiNeve: 'Nuvola di neve', glaciazione: 'Glaciazione',
+    caleidoscopio: 'Caleidoscopio di brina',
+    saetta: 'Saetta', sferaDiPlasma: 'Sfera di plasma', temporale: 'Temporale', cordeElettriche: 'Corde elettriche',
+    raffica: 'Raffica', foglie: 'Foglie', nebbia: 'Nebbia', vortice: 'Vortice',
+    eco: 'Eco', famiglio: 'Famiglio', contromagia: 'Contromagia', clessidra: 'Clessidra',
+    // combinazioni
+    frantumi: 'Frantumi', disgelo: 'Disgelo', tornadoDiFuoco: 'Tornado di fuoco',
+  };
+
+  // Elemento di ogni magia, per il colore del nome
+  G.ELEMENTO_DI = {};
+  for (const gl of G.GLIFI) for (const k in G.GRIGLIA[gl.id]) G.ELEMENTO_DI[G.GRIGLIA[gl.id][k]] = gl.elemento;
+  G.ELEMENTO_DI.frantumi = 'gelo'; G.ELEMENTO_DI.disgelo = 'fuoco'; G.ELEMENTO_DI.tornadoDiFuoco = 'fuoco';
+
+  // Accordi delle corde elettriche: tasti per corda (null = corda muta), dal Mi basso al Mi cantino
+  G.ACCORDI = [
+    { nome: 'Mi-',  tasti: [0, 2, 2, 0, 0, 0] },
+    { nome: 'Do',   tasti: [null, 3, 2, 0, 1, 0] },
+    { nome: 'Sol',  tasti: [3, 2, 0, 0, 0, 3] },
+    { nome: 'Re',   tasti: [null, null, 0, 2, 3, 2] },
+  ];
+  G.CORDE_VUOTE = [82.41, 110.0, 146.83, 196.0, 246.94, 329.63];
+})(window.GLIFI);
