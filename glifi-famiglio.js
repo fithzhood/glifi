@@ -47,6 +47,8 @@
         break;
       case 'tuono': if (!F.salto && !F.ghiacciato) salta(F.x, F.y, 35, 0.25); break;
       // colpo sul vetro o vetro che si rompe: salto all'indietro e un attimo di spavento
+      case 'capriola': if (!F.ghiacciato) { salta(F.x, F.y - 10, 95, 0.6); F.salto.giro = true; } break;
+      case 'stupore': F.scuote = 0.5; break;
       case 'colpo': if (!F.ghiacciato) { salta(F.x + Math.sign(F.x - (d.x ?? F.x - 1) || 1) * 160, F.y - 10, 110, 0.5); F.spavento = 1.2; } break;
     }
   };
@@ -97,6 +99,7 @@
     if (F.salto) {
       const s = F.salto; s.t += dt; const k = Math.min(1, s.t / s.d);
       F.x = lerp(s.x0, s.x1, k); F.y = lerp(s.y0, s.y1, k) - Math.sin(Math.PI * k) * s.h; F.posa = 'salto';
+      F.rotazione = s.giro ? k * 6.283 : 0;
       if (k >= 1) F.salto = null;
       return;
     }
@@ -127,6 +130,9 @@
     if (S.temporale) {
       if (vicina) { tx = vicina.centro.x; ty = vicina.centro.y + vicina.dim * 1.1; } else { tx = 90; ty = H - 50; }
       posa = 'basso'; F.tremo = 1;
+    } else if (G.schermoNero && G.schermoNero() && !(X.carta && X.carta.pronta && X.carta.fase !== 'nero')) {
+      // schermo nero: si mette al centro a fare luce, e aspetta
+      tx = W / 2; ty = H * 0.62; posa = 'seduto';
     } else if (X.carta && X.carta.pronta) {
       // la carta si accartoccia: prima si spaventa, poi rincorre la pallina che cade
       if (X.carta.fase === 'chiudi') { posa = 'basso'; F.tremo = 0.8; }

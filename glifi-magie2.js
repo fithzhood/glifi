@@ -163,6 +163,34 @@
   };
   const ARCOBALENO = ['#ff5a5a', '#ffa24a', '#ffe35a', '#6be37a', '#5ab8ff', '#8a7bff', '#d07bff'];
 
+  // Dopo i frantumi lo schermo resta nero; poi le schegge tornano al loro posto
+  G.dopoFrantumi = function (schegge) {
+    X.vetro = { fase: 'cade', t: 0, pezzi: schegge.map(q => ({ pts: q.pts, cx: q.cx, cy: q.cy, snap: q.snap })) };
+  };
+  G.schermoNero = function () {
+    const c = X.carta, v = X.vetro;
+    return (c && c.pronta && c.fase !== 'svela') || (v && v.fase !== 'svela');
+  };
+  function disegnaPezzo(ctx, p, x, y, rot, alfa, bordo) {
+    ctx.save(); ctx.globalAlpha = alfa; ctx.translate(x, y); ctx.rotate(rot);
+    ctx.beginPath(); p.pts.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.closePath();
+    ctx.save(); ctx.clip(); ctx.drawImage(p.snap, -p.cx, -p.cy, G.W, G.H); ctx.restore();
+    if (bordo > 0) { ctx.strokeStyle = `rgba(230,245,255,${bordo})`; ctx.lineWidth = 1.5; ctx.stroke(); }
+    ctx.restore();
+  }
+  function disegnaRitornoVetro(ctx) {
+    const v = X.vetro; if (!v || (v.fase !== 'ritorno' && v.fase !== 'svela')) return;
+    const dmax = Math.hypot(G.W, G.H) / 2;
+    for (const p of v.pezzi) {
+      if (v.fase === 'svela') { disegnaPezzo(ctx, p, p.cx, p.cy, 0, 1 - Math.min(1, v.t / 0.6), 0.6 * (1 - Math.min(1, v.t / 0.6))); continue; }
+      const k = clamp((v.t - p.ritardo) / 0.9, 0, 1);
+      if (k <= 0) continue;
+      const e = 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2); // arriva con un piccolo rimbalzo
+      disegnaPezzo(ctx, p, lerp(p.sx, p.cx, e), lerp(p.sy, p.cy, e), lerp(p.srot, 0, Math.min(1, e)), 1, 0.8);
+      if (k >= 1 && !p.posato) { p.posato = true; G.emetti('brina', p.cx, p.cy, rnd(-60, 60), rnd(-60, 60), 0.5, 8); }
+    }
+  }
+
   M.vetroInFrantumi = function (m) {
     if (X.rompi) return;
     if (S.gelo && S.gelo.stato !== 'scioglie') { G.frantuma(m.punta.x, m.punta.y); return 'frantumi'; }
@@ -242,10 +270,12 @@
   function disegnaCarta(ctx) {
     const c = X.carta, W = G.W, H = G.H;
     if (!c.pronta) return;
-    const k = c.fase === 'chiudi' ? Math.min(1, c.t / 1.1) : 1;
-    const e = k * k * (3 - 2 * k), cx = c.palla.x, cy = c.palla.y, raggio = lerp(Math.hypot(W, H) / 2, c.palla.r, e);
-    // dietro: il video vero, un po' in ombra mentre la carta si chiude
-    ctx.save(); ctx.fillStyle = `rgba(0,0,0,${0.35 * (1 - (c.fase === 'cade' ? Math.min(1, c.t / 0.8) : 0))})`; ctx.fillRect(0, 0, W, H); ctx.restore();
+    if (c.fase === 'nero') return;
+    const liscio = k => k * k * (3 - 2 * k);
+    const e = c.fase === 'chiudi' ? liscio(Math.min(1, c.t / 1.1)) : c.fase === 'apre' ? 1 - liscio(Math.min(1, c.t / 1.1)) : c.fase === 'svela' ? 0 : 1;
+    const alfa = c.fase === 'svela' ? 1 - Math.min(1, c.t / 0.6) : 1;
+    const cx = c.palla.x, cy = c.palla.y, raggio = lerp(Math.hypot(W, H) / 2, c.palla.r, e);
+    ctx.save(); ctx.globalAlpha = alfa;
     const pos = c.v.map(p => {
       const dx = p.sx - W / 2, dy = p.sy - H / 2, d = Math.hypot(dx, dy) || 1, dmax = Math.hypot(W, H) / 2;
       const rr = (d / dmax) * raggio, a = Math.atan2(dy, dx) + p.z * e * 2.2;
@@ -273,6 +303,7 @@
       if (e > 0.02) { ctx.fillStyle = `rgba(30,20,10,${ombra * e})`; ctx.fill(); ctx.strokeStyle = `rgba(255,250,235,${0.35 * e})`; ctx.lineWidth = 1; ctx.stroke(); }
       ctx.restore();
     }
+    ctx.restore();
   }
 
   M.coriandoli = function (m) {
@@ -282,6 +313,137 @@
     G.suona('foglie', { tono: 1.5 });
   };
   const CORIANDOLI = ['#ff6b6b', '#ffd93d', '#6bcB77', '#4d96ff', '#ff8fe0', '#ffffff'];
+
+  // ================= Visione (zeta): filtri dell'immagine e spada =================
+  X.filtri = {};
+  function filtro(id, suono) {
+    X.filtri[id] = { t: 0, durata: D()[id] };
+    if (suono) G.suona(suono[0], { tono: suono[1] });
+    const f = F(); if (f && f.attivo) f.evento(id === 'sottosopra' ? 'capriola' : 'stupore');
+  }
+  M.negativo = () => filtro('negativo', ['eco', 1.3]);
+  M.biancoENero = () => filtro('biancoENero', ['caleido', 0.6]);
+  M.sottosopra = () => { filtro('sottosopra', ['raffica', 0.8]); G.suona('salto'); };
+  M.mosaico = () => filtro('mosaico', ['glifo', 0.5]);
+  const dentroFuori = (f, tin = 0.6) => clamp(Math.min(f.t / tin, (f.durata - f.t) / tin), 0, 1);
+  let telaMosaico = null, telaTaglio = null;
+  function disegnaFiltri(ctx) {
+    const W = G.W, H = G.H, fl = X.filtri;
+    if (fl.sottosopra) {
+      // l'immagine si gira come una carta da gioco
+      const k = dentroFuori(fl.sottosopra, 0.7), sy = Math.cos(Math.PI * k);
+      ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+      ctx.translate(0, H / 2); ctx.scale(1, sy); ctx.translate(0, -H / 2); ctx.drawImage(G.base, 0, 0, W, H);
+      ctx.restore();
+    }
+    if (fl.mosaico) {
+      const k = dentroFuori(fl.mosaico), px = 1 + Math.round(17 * k);
+      if (px > 1) {
+        const w = Math.ceil(W / px), h = Math.ceil(H / px);
+        if (!telaMosaico || telaMosaico.width !== w || telaMosaico.height !== h) telaMosaico = G.tela(w, h);
+        const t = telaMosaico.getContext('2d'); t.imageSmoothingEnabled = true; t.drawImage(G.canvas, 0, 0, w, h);
+        ctx.save(); ctx.imageSmoothingEnabled = false; ctx.drawImage(telaMosaico, 0, 0, w * px, h * px); ctx.restore();
+      }
+    }
+    // bianco e nero e negativo entrano con una passata, da sinistra e da destra
+    for (const [id, modo, col, daDestra] of [['biancoENero', 'saturation', '#808080', false], ['negativo', 'difference', '#ffffff', true]]) {
+      const f = fl[id]; if (!f) continue;
+      const k = dentroFuori(f), x0 = daDestra ? W * (1 - k) : 0;
+      ctx.save(); ctx.beginPath(); ctx.rect(x0, 0, W * k, H); ctx.clip();
+      ctx.globalCompositeOperation = modo; ctx.fillStyle = col; ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+      if (k < 1) { const xb = daDestra ? x0 : W * k; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = '#ffb3c7'; ctx.lineWidth = 3; ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.moveTo(xb, 0); ctx.lineTo(xb, H); ctx.stroke(); ctx.restore(); }
+    }
+  }
+
+  // Spada: con la punta veloce si squarcia il video; i tagli si richiudono da soli
+  X.tagli = []; X.fendente = null;
+  M.spada = function (m) {
+    S.strumenti = S.strumenti.filter(q => q.tipo !== 'spada');
+    const s = { tipo: 'spada', slot: m.slot, fine: G.ora + D().spada };
+    S.strumenti.push(s); m.strumento = s;
+    G.suona('raffica', { tono: 1.8 });
+  };
+  function aggiornaSpada(dt) {
+    const s = S.strumenti.find(q => q.tipo === 'spada');
+    const m = s && mano(s.slot), veloce = 0.9 * G.H, lento = 0.45 * G.H;
+    if (m && m.velocita > veloce) {
+      if (!X.fendente) X.fendente = { punti: [] };
+      X.fendente.punti.push({ x: m.punta.x, y: m.punta.y, t: S.t });
+    } else if (X.fendente && (!m || m.velocita < lento)) {
+      const p = X.fendente.punti; X.fendente = null;
+      if (p.length >= 2) {
+        const a = p[0], b = p[p.length - 1], L = Math.hypot(b.x - a.x, b.y - a.y);
+        if (L > 0.18 * Math.min(G.W, G.H)) {
+          if (X.tagli.length >= 4) X.tagli.shift();
+          X.tagli.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y, t: 0, vita: 4.5, scia: p.slice() });
+          G.suona('raffica', { tono: 2.1 }); G.suona('dardo', { tono: 0.55, vol: 0.7 }); G.scuoti(0.3);
+          const f = F();
+          if (f && f.attivo) { const ux = (b.x - a.x) / L, uy = (b.y - a.y) / L, d = Math.abs((f.x - a.x) * uy - (f.y - a.y) * ux); if (d < 120) f.evento('colpo', { x: f.x - uy * 50, y: f.y + ux * 50 }); }
+        }
+      }
+    }
+    for (let i = X.tagli.length - 1; i >= 0; i--) { X.tagli[i].t += dt; if (X.tagli[i].t >= X.tagli[i].vita) X.tagli.splice(i, 1); }
+    for (const k of Object.keys(X.filtri)) { X.filtri[k].t += dt; if (X.filtri[k].t >= X.filtri[k].durata) delete X.filtri[k]; }
+  }
+  function disegnaTagli(ctx) {
+    if (!X.tagli.length) return;
+    const W = G.W, H = G.H, L = Math.hypot(W, H) * 2;
+    for (const tg of X.tagli) {
+      // apertura: si spalanca subito, poi si richiude piano
+      const ap = tg.t < 0.12 ? tg.t / 0.12 : Math.max(0, 1 - (tg.t - 1.5) / (tg.vita - 1.5));
+      if (ap <= 0) continue;
+      const len = Math.hypot(tg.x2 - tg.x1, tg.y2 - tg.y1) || 1, ux = (tg.x2 - tg.x1) / len, uy = (tg.y2 - tg.y1) / len, nx = -uy, ny = ux;
+      const d = 16 * ap, sl = 12 * ap, cx = tg.x1, cy = tg.y1;
+      if (!telaTaglio || telaTaglio.width !== G.canvas.width || telaTaglio.height !== G.canvas.height) telaTaglio = G.tela(G.canvas.width, G.canvas.height);
+      const t = telaTaglio.getContext('2d'); t.clearRect(0, 0, telaTaglio.width, telaTaglio.height); t.drawImage(G.canvas, 0, 0);
+      ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(-20, -20, W + 40, H + 40); ctx.restore();
+      for (const sg of [1, -1]) {
+        ctx.save(); ctx.beginPath();
+        ctx.moveTo(cx - ux * L, cy - uy * L); ctx.lineTo(cx + ux * L, cy + uy * L);
+        ctx.lineTo(cx + ux * L + nx * L * sg, cy + uy * L + ny * L * sg); ctx.lineTo(cx - ux * L + nx * L * sg, cy - uy * L + ny * L * sg); ctx.closePath(); ctx.clip();
+        ctx.drawImage(telaTaglio, nx * d * sg + ux * sl * sg, ny * d * sg + uy * sl * sg, W, H);
+        ctx.restore();
+      }
+      // i bordi del taglio brillano, il primo istante è un lampo
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
+      const lampo = Math.max(0, 1 - tg.t / 0.4);
+      for (const sg of [1, -1]) {
+        ctx.strokeStyle = '#ffd6e2'; ctx.globalAlpha = 0.35 * ap + 0.6 * lampo; ctx.lineWidth = 2 + 6 * lampo;
+        ctx.beginPath(); ctx.moveTo(cx - ux * L + nx * d * sg, cy - uy * L + ny * d * sg); ctx.lineTo(cx + ux * L + nx * d * sg, cy + uy * L + ny * d * sg); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+  function disegnaFendente(ctx) {
+    // la scia luminosa della lama mentre si muove veloce
+    const p = X.fendente && X.fendente.punti;
+    if (!p || p.length < 2) return;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const [w, a, col] of [[22, 0.18, '#ffb3c7'], [8, 0.5, '#ffe3ec'], [3, 1, '#ffffff']]) {
+      ctx.strokeStyle = col; ctx.globalAlpha = a; ctx.lineWidth = w;
+      ctx.beginPath(); p.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Vortice: l'immagine gira come in un gorgo attorno alla punta
+  function disegnaGorgo(ctx) {
+    const v = S.strumenti.find(q => q.tipo === 'vortice');
+    if (!v) return;
+    const eta = G.ora - (v.fine - D().vortice), forza = clamp(Math.min(eta / 0.8, (v.fine - G.ora) / 0.6), 0, 1);
+    if (forza <= 0) return;
+    const R = v.R * 1.25, N = 44;
+    for (let i = N - 1; i >= 0; i--) {
+      const r = R * (i + 1) / N, u = (i + 0.5) / N, w = (1 - u);
+      // torsione liscia: niente scalini fra un anello e l'altro
+      const ang = forza * w * w * (2.4 + 0.6 * Math.sin(S.t * 1.5)), zoom = 1 + forza * 0.3 * w * w;
+      ctx.save(); ctx.beginPath(); ctx.arc(v.x, v.y, r, 0, 6.283); ctx.clip();
+      ctx.translate(v.x, v.y); ctx.rotate(ang); ctx.scale(zoom, zoom); ctx.translate(-v.x, -v.y);
+      ctx.drawImage(G.base, 0, 0, G.W, G.H);
+      ctx.restore();
+    }
+  }
 
   // ================= Aggiornamento =================
   const aggiornaBase = G.aggiornaScena;
@@ -321,6 +483,19 @@
       }
     }
 
+    aggiornaSpada(dt);
+    // vetro rotto: cade, schermo nero, poi le schegge tornano
+    const vr = X.vetro;
+    if (vr) {
+      vr.t += dt;
+      if (vr.fase === 'cade' && (S.schegge.length === 0 || vr.t > 3)) { vr.fase = 'nero'; vr.t = 0; }
+      else if (vr.fase === 'nero' && vr.t >= D().buio) {
+        vr.fase = 'ritorno'; vr.t = 0; G.suona('caleido', { tono: 1.3 });
+        const dmax = Math.hypot(W, H) / 2;
+        for (const p of vr.pezzi) { p.ritardo = Math.hypot(p.cx - W / 2, p.cy - H / 2) / dmax * 0.6; p.sx = p.cx + (p.cx - W / 2) * 0.4 + rnd(-60, 60); p.sy = H + 120 + rnd(0, 200); p.srot = rnd(-3, 3); p.posato = false; }
+      } else if (vr.fase === 'ritorno' && vr.t >= 1.6) { vr.fase = 'svela'; vr.t = 0; G.suona('glifo', { tono: 1.6 }); S.lampo = { a: 0.35, col: '255,250,235' }; }
+      else if (vr.fase === 'svela' && vr.t >= 0.6) X.vetro = null;
+    }
     // vetro che si crepa e poi cade
     const ro = X.rompi;
     if (ro) { ro.t += dt; if (ro.t > 0.75 && !ro.rompi) ro.rompi = true; }
@@ -355,8 +530,16 @@
       else if (ca.fase === 'cade') {
         const p = ca.palla; p.vy += 1800 * dt; p.y += p.vy * dt; p.x += 160 * dt;
         if (p.y > H - p.r && p.vy > 0 && !p.rimbalzata) { p.y = H - p.r; p.vy = -p.vy * 0.45; p.rimbalzata = true; G.suona('tonfo', { tono: 1.2 }); G.scuoti(0.25); }
-        if (p.y > H + p.r * 2) X.carta = null;
-      }
+        if (p.y > H + p.r * 2) { ca.fase = 'nero'; ca.t = 0; }
+      } else if (ca.fase === 'nero' && ca.t >= D().buio) {
+        // ritorno: la pallina risale dal basso e si riapre
+        ca.fase = 'risale'; ca.t = 0; ca.palla.x = W / 2; ca.palla.y = H + ca.palla.r; G.suona('salto', { tono: 1.3 });
+      } else if (ca.fase === 'risale') {
+        const k = Math.min(1, ca.t / 0.7), e = 1 - Math.pow(1 - k, 3);
+        ca.palla.y = lerp(H + ca.palla.r, H / 2, e);
+        if (k >= 1) { ca.fase = 'apre'; ca.t = 0; G.suona('foglie', { tono: 0.7 }); }
+      } else if (ca.fase === 'apre' && ca.t >= 1.1) { ca.fase = 'svela'; ca.t = 0; G.suona('glifo', { tono: 1.5 }); G.esplosione('luce', W / 2, H / 2, 40, 100, 500, 0.8, 10); }
+      else if (ca.fase === 'svela' && ca.t >= 0.6) X.carta = null;
     }
 
     // strumenti nuovi: specchio e coriandoli
@@ -384,6 +567,7 @@
   const disegnaBaseOrig = G.disegnaBase;
   G.disegnaBase = function (ctx) {
     disegnaBaseOrig(ctx);
+    disegnaGorgo(ctx);
     const sp = S.strumenti.find(s => s.tipo === 'specchio');
     if (sp && sp.alfa > 0) {
       const L = sp.x, W = G.W, H = G.H;
@@ -396,6 +580,9 @@
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = '#dfe8ff'; ctx.globalAlpha = 0.6 * sp.alfa; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(L, 0); ctx.lineTo(L, H); ctx.stroke(); ctx.restore();
     }
+    disegnaFiltri(ctx);
+    disegnaTagli(ctx);
+    if (G.schermoNero()) { ctx.save(); ctx.fillStyle = '#000'; ctx.fillRect(-20, -20, G.W + 40, G.H + 40); ctx.restore(); }
   };
 
   const disegnaMondoOrig = G.disegnaMondo;
@@ -439,6 +626,7 @@
         }
       }
       disegnaCariche(ctx);
+      disegnaFendente(ctx);
       if (disegnaFamiglio) disegnaFamiglio(c);
     });
   };
@@ -482,12 +670,14 @@
     const ca = X.carta;
     if (ca && !ca.pronta) { const snap = G.tela(G.canvas.width, G.canvas.height); snap.getContext('2d').drawImage(G.canvas, 0, 0); preparaCarta(snap); }
     if (ca && ca.pronta) disegnaCarta(ctx);
+    disegnaRitornoVetro(ctx);
   };
 
   // ================= Contromagia: pulisce anche le magie nuove =================
   const contromagiaOrig = M.contromagia;
   M.contromagia = function (m) {
     X.cariche = []; X.crepe = []; X.prisma = null; X.gru = null; X.carta = null; X.rompi = null; X.aerei = []; X.goccioline = [];
+    X.vetro = null; X.filtri = {}; X.tagli = []; X.fendente = null;
     return contromagiaOrig(m);
   };
 })(window.GLIFI);

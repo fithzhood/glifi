@@ -13,7 +13,7 @@ window.GLIFI = window.GLIFI || {};
     TRATTO_MIN_PX: 70,           // lato minimo del riquadro del glifo
     // punteggio minimo del riconoscitore, per glifo; lo zigzag vuole anche almeno 3 spigoli veri,
     // sennò ogni linea ondeggiante diventa un fulmine
-    SOGLIE_GLIFO: { cerchio: 0.78, triangolo: 0.77, zigzag: 0.78, spirale: 0.76, infinito: 0.74, stella: 0.62, quadrato: 0.76 },
+    SOGLIE_GLIFO: { cerchio: 0.78, triangolo: 0.77, zigzag: 0.78, spirale: 0.76, infinito: 0.74, stella: 0.62, quadrato: 0.76, zeta: 0.72 },
     CARICA_DURATA: 5,            // s in cui il glifo aspetta il gesto
     CARICA_GRAZIA: 0.25,         // s dopo il glifo in cui i gesti non contano
     PUGNO_TENUTA: 0.12,
@@ -50,8 +50,10 @@ window.GLIFI = window.GLIFI || {};
       glaciazione: 15,       // da quando lo schermo è tutto ghiacciato; poi si scioglie
       temporale: 22, nebbia: 30, eco: 9,
       ditaArdenti: 10, caleidoscopio: 12, vortice: 8, clessidra: 10,
+      biancoENero: 8, negativo: 8, sottosopra: 8, mosaico: 8, spada: 10,
       prisma: 20, gru: 25, specchio: 10, coriandoli: 8, colpoSulVetro: 12,
       bruciatura: 7, dardiDiGhiaccio: 12,
+      buio: 3,               // schermo nero dopo vetro in frantumi e carta accartocciata, prima che torni
     },          // s senza magie prima che il famiglio dorma
   };
 
@@ -63,6 +65,7 @@ window.GLIFI = window.GLIFI || {};
     arcano:  { nome: 'Arcano',  colore: '#e3c27e' },
     cristallo: { nome: 'Cristallo', colore: '#dfe8ff' },
     carta:   { nome: 'Carta',   colore: '#f2e3c2' },
+    visione: { nome: 'Visione', colore: '#ffb3c7' },
   };
 
   G.GLIFI = [
@@ -73,6 +76,7 @@ window.GLIFI = window.GLIFI || {};
     { id: 'infinito',  nome: 'Infinito',  elemento: 'arcano' },
     { id: 'stella',    nome: 'Stella',    elemento: 'cristallo' },
     { id: 'quadrato',  nome: 'Quadrato',  elemento: 'carta' },
+    { id: 'zeta',      nome: 'Zeta',      elemento: 'visione' },
   ];
 
   // Con la bacchetta la colonna della griglia si sceglie portando la punta in un settore
@@ -95,8 +99,9 @@ window.GLIFI = window.GLIFI || {};
     cerchio:   { spingi: 'dardiDiGhiaccio', alza: 'nuvolaDiNeve', pugno: 'glaciazione',    ruota: 'caleidoscopio' },
     zigzag:    { spingi: 'saetta',         alza: 'sferaDiPlasma', pugno: 'temporale',     ruota: 'cordeElettriche' },
     spirale:   { spingi: 'raffica',        alza: 'foglie',       pugno: 'nebbia',         ruota: 'vortice' },
-    infinito:  { spingi: 'eco',            alza: 'famiglio',     pugno: 'contromagia',    ruota: 'clessidra' },
+    infinito:  { spingi: 'eco',            alza: 'famiglio',     pugno: 'contromagia',    ruota: 'mosaico' },
     stella:    { spingi: 'colpoSulVetro',  alza: 'prisma',       pugno: 'vetroInFrantumi', ruota: 'specchio' },
+    zeta:      { spingi: 'negativo',       alza: 'sottosopra',   pugno: 'biancoENero',    ruota: 'spada' },
     quadrato:  { spingi: 'aeroplanino',    alza: 'gru',          pugno: 'cartaAccartocciata', ruota: 'coriandoli' },
   };
 
@@ -109,6 +114,7 @@ window.GLIFI = window.GLIFI || {};
     eco: 'Eco', famiglio: 'Famiglio', contromagia: 'Contromagia', clessidra: 'Clessidra',
     colpoSulVetro: 'Colpo sul vetro', prisma: 'Prisma', vetroInFrantumi: 'Vetro in frantumi', specchio: 'Specchio',
     aeroplanino: 'Aeroplanino', gru: 'Gru di carta', cartaAccartocciata: 'Carta accartocciata', coriandoli: 'Coriandoli',
+    biancoENero: 'Bianco e nero', negativo: 'Negativo', sottosopra: 'Sottosopra', spada: 'Spada', mosaico: 'Mosaico',
     // combinazioni
     frantumi: 'Frantumi', disgelo: 'Disgelo', tornadoDiFuoco: 'Tornado di fuoco',
   };

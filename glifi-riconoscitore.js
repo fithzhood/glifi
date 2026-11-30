@@ -97,6 +97,11 @@
       for (let k = 0; k <= 5; k++) { const a = -Math.PI / 2 + verso * ((k * 2 + inizio) % 5) * 2 * Math.PI / 5; v.push({ x: Math.cos(a), y: Math.sin(a) }); }
       return interpola(v, 14);
     },
+    // zeta: sopra, diagonale, sotto
+    zeta(inverti = false, alta = 0.8) {
+      const v = [{ x: -1, y: -alta }, { x: 1, y: -alta }, { x: -1, y: alta }, { x: 1, y: alta }];
+      return interpola(inverti ? v.reverse() : v, 24);
+    },
     // quadrato chiuso, partendo da un angolo qualunque
     quadrato(verso = 1, inizio = 0) {
       const v0 = [{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }];
@@ -128,6 +133,7 @@
   for (const v of [1, -1]) for (const s of [1, -1]) for (let k = 0; k < 8; k++) aggiungi('infinito', FORME.infinito(v, s, k * Math.PI / 4));
   for (const v of [1, -1]) for (let k = 0; k < 5; k++) aggiungi('stella', FORME.stella(v, k));
   for (const v of [1, -1]) for (let k = 0; k < 4; k++) aggiungi('quadrato', FORME.quadrato(v, k));
+  for (const inv of [false, true]) for (const al of [0.6, 0.9, 1.2]) aggiungi('zeta', FORME.zeta(inv, al));
 
   G.riconosci = function (punti) {
     if (!punti || punti.length < 10) return null;
@@ -148,6 +154,10 @@
       if (v <= 3) scegli('triangolo');
       else if (v === 4) scegli('quadrato');
       else if (v >= 6) scegli('cerchio');
+    } else if (ris.id === 'zeta' && incroci(punti) >= 1) {
+      scegli('infinito'); // la zeta non si incrocia mai, l'infinito sì
+    } else if (ris.id === 'zeta' && ris.angoli >= 4) {
+      scegli('zigzag'); // una zeta ha due spigoli: con quattro è uno zigzag
     } else if (ris.id === 'spirale' || ris.id === 'stella') {
       ris.incroci = incroci(punti);
       scegli(ris.incroci >= 3 ? 'stella' : 'spirale');
@@ -209,7 +219,7 @@
   G.formaGlifo = function (id) {
     const p = { cerchio: FORME.cerchio(1), triangolo: FORME.triangolo(1), zigzag: FORME.zigzag(4).map(q => ({ x: q.x * 2 - 1, y: q.y * 1.6 - 0.45 })),
       spirale: FORME.spirale(2.25), infinito: FORME.infinito().map(q => ({ x: q.x, y: q.y * 1.5 })),
-      stella: FORME.stella(), quadrato: FORME.quadrato().map(q => ({ x: q.x * 0.85, y: q.y * 0.85 })) }[id];
+      stella: FORME.stella(), zeta: FORME.zeta(), quadrato: FORME.quadrato().map(q => ({ x: q.x * 0.85, y: q.y * 0.85 })) }[id];
     return p;
   };
   G._FORME = FORME;

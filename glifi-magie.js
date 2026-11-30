@@ -267,6 +267,7 @@
     const W = G.W, H = G.H;
     const snap = G.tela(W, H); snap.getContext('2d').drawImage(sorgente || istantanea || G.canvas, 0, 0, W, H);
     G.scuoti(0.8);
+    const primaSchegge = S.schegge.length;
     const semi = [];
     for (let i = 0; i < 16; i++) { const a = rnd(0, 6.28), r = Math.sqrt(Math.random()) * 190; semi.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r }); }
     for (let i = 0; i < 18; i++) semi.push({ x: rnd(0, W), y: rnd(0, H) });
@@ -285,6 +286,7 @@
         vx: (cx - x) / d * rnd(80, 420) * (1 + 200 / (d + 100)), vy: rnd(-280, 40), rot: 0, vr: rnd(-2.5, 2.5), ritardo: d / 2400 });
     }
     S.gelo = null;
+    if (G.dopoFrantumi) G.dopoFrantumi(S.schegge.slice(primaSchegge));
     G.suona('frantumi'); G.suona('frantumi2', { tono: 0.85 });
     lampo(0.5, '220,245,255');
     G.esplosione('brina', x, y, 60, 100, 700, 0.8, 10);
