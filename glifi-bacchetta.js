@@ -5,13 +5,21 @@
 (function (G) {
   const C = G.C;
   const DW = 240;                 // larghezza dell'immagine analizzata
-  const CHIAVE = 'glifi-bacchetta-colore';
+  const CHIAVE = 'glifi-bacchetta-colore-2';
+  localStorage.removeItem('glifi-bacchetta-colore'); // soglie vecchie, troppo larghe
 
   const B = G.bacchetta = {
-    calibrata: false, h0: 0, sMin: 0.5, vMin: 0.2, toll: 16,
+    calibrata: false, h0: 0, s0: 0.85, v0: 0.7, sMin: C.BACCHETTA_SAT_MIN_SERIE, vMin: 0.22, toll: C.BACCHETTA_TINTA_SERIE,
     tenutaCentro: 0, ultimo: null, maschera: null, dw: DW, dh: 135, area: 0,
   };
-  try { const c = JSON.parse(localStorage.getItem(CHIAVE) || 'null'); if (c && typeof c.h0 === 'number') Object.assign(B, c, { calibrata: true }); } catch (e) { /* colore salvato illeggibile: si ricalibra */ }
+  // Soglie dal colore del cappuccio: la saturazione minima sta poco sotto quella del cappuccio,
+  // così labbra e pelle arrossata (rosse ma meno sature) restano fuori.
+  function soglie() {
+    B.sMin = Math.max(C.BACCHETTA_SAT_MIN, B.s0 * C.BACCHETTA_SAT_FATTORE);
+    B.vMin = Math.max(0.15, B.v0 * 0.45);
+    B.toll = C.BACCHETTA_TINTA;
+  }
+  try { const c = JSON.parse(localStorage.getItem(CHIAVE) || 'null'); if (c && typeof c.h0 === 'number') { Object.assign(B, c, { calibrata: true }); soglie(); } } catch (e) { /* colore salvato illeggibile: si ricalibra */ }
 
   let tela = null, tx = null;
 
@@ -33,10 +41,13 @@
     B.dw = DW; B.dh = dh;
     tx.drawImage(fonte, 0, 0, DW, dh);
     const d = tx.getImageData(0, 0, DW, dh).data, mk = B.maschera;
-    const h0 = B.calibrata ? B.h0 : 0, toll = B.calibrata ? B.toll : 16;
-    const sMin = B.calibrata ? B.sMin : 0.5, vMin = B.calibrata ? B.vMin : 0.22;
+    const h0 = B.calibrata ? B.h0 : 0, toll = B.calibrata ? B.toll : C.BACCHETTA_TINTA_SERIE;
+    const sMin = B.calibrata ? B.sMin : C.BACCHETTA_SAT_MIN_SERIE, vMin = B.calibrata ? B.vMin : 0.22;
+    const croma = C.BACCHETTA_CROMA_MIN;
     for (let i = 0, o = 0; i < mk.length; i++, o += 4) {
-      const [h, s, v] = hsv(d[o], d[o + 1], d[o + 2]);
+      const r = d[o], g = d[o + 1], b = d[o + 2];
+      if (Math.max(r, g, b) - Math.min(r, g, b) < croma) { mk[i] = 0; continue; }
+      const [h, s, v] = hsv(r, g, b);
       mk[i] = s >= sMin && v >= vMin && distH(h, h0) <= toll ? 1 : 0;
     }
     // componenti connesse: vince la più grande, a pari merito la più vicina all'ultima posizione
@@ -44,11 +55,11 @@
     let best = null;
     for (let i = 0; i < mk.length; i++) {
       if (!mk[i] || visto[i]) continue;
-      let area = 0, sx = 0, sy = 0, ch = 0, sh = 0, ss = 0, sv = 0;
+      let area = 0, sx = 0, sy = 0, ch = 0, sh = 0, ss = 0, sv = 0, x0 = DW, x1 = 0, y0 = dh, y1 = 0;
       pila.push(i); visto[i] = 1;
       while (pila.length) {
         const k = pila.pop(), x = k % DW, y = (k / DW) | 0;
-        area++; sx += x; sy += y;
+        area++; sx += x; sy += y; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
         const o = k * 4, [h, s, v] = hsv(d[o], d[o + 1], d[o + 2]);
         ch += Math.cos(h * Math.PI / 180); sh += Math.sin(h * Math.PI / 180); ss += s; sv += v;
         if (x > 0 && mk[k - 1] && !visto[k - 1]) { visto[k - 1] = 1; pila.push(k - 1); }
@@ -59,7 +70,11 @@
       if (area < 4) continue;
       const c = { x: sx / area, y: sy / area, area, h: (Math.atan2(sh, ch) * 180 / Math.PI + 360) % 360, s: ss / area, v: sv / area };
       let punti = area;
-      if (B.ultimo) punti -= Math.hypot(c.x - B.ultimo.x, c.y - B.ultimo.y) * 0.3;
+      // un cappuccio è tondo o poco allungato; le labbra sono larghe e basse
+      const w = x1 - x0 + 1, hh = y1 - y0 + 1, allungata = Math.max(w, hh) / Math.min(w, hh);
+      if (allungata > C.BACCHETTA_FORMA_MAX && area > 15) continue;
+      // continuità: vicina all'ultima posizione e di misura simile
+      if (B.ultimo) punti -= Math.hypot(c.x - B.ultimo.x, c.y - B.ultimo.y) * 0.6 + Math.abs(area - B.ultimo.area) * 0.3;
       c.punti = punti;
       if (!best || punti > best.punti) best = c;
     }
@@ -89,8 +104,9 @@
     return true;
   };
   function impostaColore(h, s, v) {
-    Object.assign(B, { calibrata: true, h0: h, sMin: Math.max(0.28, s * 0.55), vMin: Math.max(0.12, v * 0.4), toll: 14 });
-    localStorage.setItem(CHIAVE, JSON.stringify({ h0: B.h0, sMin: B.sMin, vMin: B.vMin, toll: B.toll }));
+    Object.assign(B, { calibrata: true, h0: h, s0: s, v0: v });
+    soglie();
+    localStorage.setItem(CHIAVE, JSON.stringify({ h0: B.h0, s0: B.s0, v0: B.v0 }));
   }
   G.scordaColoreBacchetta = function () { B.calibrata = false; localStorage.removeItem(CHIAVE); B.tenutaCentro = 0; };
 

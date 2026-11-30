@@ -32,6 +32,15 @@ window.GLIFI = window.GLIFI || {};
     COPRI_TENUTA: 0.3,           // s di punta nascosta per il gesto Copri
     SCUOTI_PX: 60,               // ampiezza minima di ogni scossa
     AFFONDO_RAPPORTO: 1.35,      // quanto deve ingrandirsi la punta
+    // Colore della punta. Le labbra sono rosse ma meno sature di un cappuccio: la soglia di
+    // saturazione è la leva principale per tenerle fuori.
+    BACCHETTA_SAT_FATTORE: 0.8,  // saturazione minima = 80% di quella del cappuccio calibrato
+    BACCHETTA_SAT_MIN: 0.55,     // ...ma mai sotto questa
+    BACCHETTA_SAT_MIN_SERIE: 0.62, // prima della calibrazione
+    BACCHETTA_TINTA: 10,         // gradi di tinta ammessi attorno al colore calibrato
+    BACCHETTA_TINTA_SERIE: 12,
+    BACCHETTA_CROMA_MIN: 70,     // differenza minima fra canale più forte e più debole (0-255)
+    BACCHETTA_FORMA_MAX: 2.4,    // macchie più allungate di così (labbra) si scartano
     // Durata in secondi di ogni magia che resta a schermo. Il famiglio non scade.
     // Rifare la stessa magia la congeda prima.
     DURATE: {

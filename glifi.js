@@ -317,7 +317,7 @@
       mc.putImageData(img, 0, 0);
       c.save(); c.translate(G.W - 10, 10); c.scale(-1, 1); c.drawImage(maschera, 0, 0, B.dw, B.dh); c.restore();
       c.save(); c.font = '13px system-ui, sans-serif'; c.fillStyle = '#e3c27e'; c.textAlign = 'right';
-      c.fillText((B.calibrata ? 'tinta ' + Math.round(B.h0) + '°' : 'non calibrata') + ' · macchia ' + B.area + ' px', G.W - 10, B.dh + 28);
+      c.fillText((B.calibrata ? 'tinta ' + Math.round(B.h0) + '° · saturazione ≥ ' + B.sMin.toFixed(2) : 'non calibrata') + ' · macchia ' + B.area + ' px', G.W - 10, B.dh + 28);
       c.restore();
     }
   }
