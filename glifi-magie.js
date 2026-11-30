@@ -659,6 +659,7 @@
     const x = lerp(co.x0, co.x1, pos);
     for (let k = 0; k < (muta ? 3 : 10); k++) G.emetti('scintilla', x, co.ys[i], rnd(-200, 200), rnd(-200, 200), rnd(0.2, 0.45), 1.3, { col: '#fff1a0' });
   }
+  G.rilasciaVortice = rilasciaVortice;
   G.pizzicaCorda = (i, vel, pos = 0.5) => pizzicaCorda(i, vel, pos);
 
   function aggiornaFoglie(dt, campi) {

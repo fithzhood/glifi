@@ -39,8 +39,9 @@ body.in-gioco #titolo { display: none; }
 #barra { position: fixed; left: .8rem; bottom: .8rem; display: none; gap: .5rem; }
 #barra button { font-size: .85rem; padding: .4rem .75rem; }
 body.in-gioco #barra { display: flex; }
-#aiuto-mouse { position: fixed; bottom: .8rem; left: 50%; transform: translateX(-50%); margin: 0; font-size: .85rem; opacity: .6; display: none; white-space: nowrap; }
+#aiuto-mouse, #aiuto-bacchetta { position: fixed; bottom: .8rem; right: .9rem; max-width: calc(100vw - 19rem); margin: 0; font-size: .85rem; line-height: 1.35; opacity: .6; display: none; text-align: right; }
 body.modo-mouse #aiuto-mouse { display: block; }
+body.modo-bacchetta #aiuto-bacchetta { display: block; }
 
 #annuncio {
   position: fixed; top: 8vh; left: 0; right: 0; text-align: center; pointer-events: none;

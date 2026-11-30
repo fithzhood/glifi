@@ -264,6 +264,9 @@
   };
 
   // Strumenti di prova per il collaudo: disegna un glifo con la mano finta
+  // la bacchetta riusa chiusura del tratto e spegnimento del glifo
+  G._chiudiTratto = chiudiTratto; G._spegniCarica = spegniCarica; G._nuovaMano = nuovaMano;
+
   G.prova = {
     disegna(id, cx = G.W / 2, cy = G.H / 2, r = 120, durata = 0.9) {
       const forma = G.formaGlifo(id);

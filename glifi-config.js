@@ -24,6 +24,14 @@ window.GLIFI = window.GLIFI || {};
     MANO_PERSA_GRAZIA: 0.25,
     MAX_PARTICELLE: 2600,
     FAMIGLIO_SONNO: 30,
+    // Bacchetta
+    BACCHETTA_FERMA: 0.12,       // velocità sotto cui la punta è ferma, in altezze di schermo al secondo
+    BACCHETTA_ATTESA: 0.4,       // s di punta ferma per armare il tratto
+    BACCHETTA_FINE: 0.3,         // s di punta ferma per chiudere il glifo
+    BACCHETTA_PERSA: 0.4,        // s senza punta che chiudono il tratto
+    COPRI_TENUTA: 0.3,           // s di punta nascosta per il gesto Copri
+    SCUOTI_PX: 60,               // ampiezza minima di ogni scossa
+    AFFONDO_RAPPORTO: 1.35,      // quanto deve ingrandirsi la punta
     // Durata in secondi di ogni magia che resta a schermo. Il famiglio non scade.
     // Rifare la stessa magia la congeda prima.
     DURATE: {
@@ -51,6 +59,13 @@ window.GLIFI = window.GLIFI || {};
     { id: 'infinito',  nome: 'Infinito',  elemento: 'arcano' },
   ];
 
+  // nomi dei gesti con la bacchetta (stessa griglia, altri movimenti)
+  G.GESTI_BACCHETTA = {
+    spingi: { nome: 'Affondo', aiuto: 'verso lo schermo' },
+    alza: { nome: 'Su', aiuto: 'scatto in alto' },
+    pugno: { nome: 'Copri', aiuto: 'nascondi la punta' },
+    ruota: { nome: 'Scuoti', aiuto: 'destra e sinistra' },
+  };
   G.GESTI = [
     { id: 'spingi', nome: 'Spingi', forma: 'Scagliare' },
     { id: 'alza',   nome: 'Alza',   forma: 'Evocare' },

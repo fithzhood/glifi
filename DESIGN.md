@@ -32,6 +32,9 @@ sopra al video e sotto all'interfaccia, come se la webcam guardasse attraverso u
 ## Glossario
 glifo, gesto, magia, grimorio, famiglio. Gesti: Spingi, Alza, Pugno, Ruota.
 Glifi: Triangolo, Cerchio, Zigzag, Spirale, Infinito.
+Bacchetta: penna o pennarello col cappuccio colorato (rosso di serie, C prende un altro colore).
+Il tratto si arma tenendo ferma la punta e si chiude fermandola. Gesti della bacchetta, stessa
+griglia: Affondo (= Spingi), Su (= Alza), Copri la punta con l'altra mano (= Pugno), Scuoti (= Ruota).
 
 ## Tono per momento
 Errore: causa e rimedio ("Webcam non disponibile. Chiudi le altre app che la usano, oppure

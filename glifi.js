@@ -9,7 +9,7 @@
   const $ = s => document.querySelector(s);
   const canvas = $('#scena'), ctx = canvas.getContext('2d'), video = $('#video');
   G.canvas = canvas; G.ora = 0; G.ultimaMagia = 0;
-  let stanza = null;
+  let stanza = null, ultimaBacchetta = 0;
   let modo = 'titolo', dpr = 1, landmarker = null, ultimoVideo = -1, scheletro = false, mouseDentro = false;
   const tracce = [];   // tratti dei glifi che svaniscono
   const ELEM_PART = { fuoco: 'fuoco', gelo: 'brina', fulmine: 'lampo', vento: 'salvia', arcano: 'luce' };
@@ -32,19 +32,19 @@
   function stato(testo, errore) { const e = $('#stato'); e.textContent = testo || ''; e.classList.toggle('errore', !!errore); }
   $('#btn-webcam').addEventListener('click', avviaWebcam);
   $('#btn-mouse').addEventListener('click', avviaMouse);
+  $('#btn-bacchetta').addEventListener('click', () => avviaBacchetta());
+
+  // flusso: per il collaudo si può passare un video finto (canvas.captureStream)
+  async function avviaBacchetta(flusso) {
+    if (flusso) { video.srcObject = flusso; await video.play(); }
+    else if (!(await apriWebcam($('#btn-bacchetta')))) return;
+    stato('');
+    inizia('bacchetta');
+  }
+  G.avviaBacchetta = avviaBacchetta;
 
   async function avviaWebcam() {
-    $('#btn-webcam').disabled = true;
-    stato('Accensione della webcam…');
-    try {
-      const flusso = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false });
-      video.srcObject = flusso; await video.play();
-    } catch (e) {
-      $('#btn-webcam').disabled = false;
-      if (e && e.name === 'NotAllowedError') stato('Permesso per la webcam negato. Consentilo dall\'icona nella barra degli indirizzi e ricarica la pagina.', true);
-      else stato('Webcam non disponibile. Chiudi le altre app che la usano, oppure prova col mouse.', true);
-      return;
-    }
+    if (!(await apriWebcam($('#btn-webcam')))) return;
     stato('Caricamento del modello delle mani…');
     try { landmarker = await (modelloInArrivo || caricaModello()); }
     catch (e) {
@@ -55,6 +55,20 @@
     }
     stato('');
     inizia('webcam');
+  }
+  async function apriWebcam(bottone) {
+    bottone.disabled = true;
+    stato('Accensione della webcam…');
+    try {
+      const flusso = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false });
+      video.srcObject = flusso; await video.play();
+      return true;
+    } catch (e) {
+      bottone.disabled = false;
+      if (e && e.name === 'NotAllowedError') stato('Permesso per la webcam negato. Consentilo dall\'icona nella barra degli indirizzi e ricarica la pagina.', true);
+      else stato('Webcam non disponibile. Chiudi le altre app che la usano, oppure prova col mouse.', true);
+      return false;
+    }
   }
   async function caricaModello() {
     const vision = await import(MP + '/vision_bundle.mjs');
@@ -80,6 +94,8 @@
     modo = m;
     document.body.classList.add('in-gioco');
     document.body.classList.toggle('modo-mouse', m === 'mouse');
+    document.body.classList.toggle('modo-bacchetta', m === 'bacchetta');
+    costruisciGrimorio();
     G.ultimaMagia = G.ora;
   }
 
@@ -96,6 +112,7 @@
     else if (k === 'escape') apriGrimorio(false);
     else if (k === 'm') attivaAudio(!G.audioAcceso());
     else if (k === 'd') scheletro = !scheletro;
+    else if (k === 'c' && modo === 'bacchetta') G.annunciaTesto(G.calibraBacchetta() ? 'Colore preso' : 'Nessun colore acceso nel cerchio', '#e3c27e');
     else if (modo === 'mouse') {
       const g = { f: 'pugno', s: 'spingi', a: 'alza', r: 'ruota' }[k];
       if (g) G.simGesto(g);
@@ -110,7 +127,11 @@
   }
   function costruisciGrimorio() {
     let h = '<table><thead><tr><th></th>';
-    for (const g of G.GESTI) h += `<th><span class="gesto">${g.nome}</span><span class="forma">${g.forma}</span></th>`;
+    const bac = modo === 'bacchetta';
+    for (const g of G.GESTI) {
+      const n = bac ? G.GESTI_BACCHETTA[g.id] : g;
+      h += `<th><span class="gesto">${n.nome}</span><span class="forma">${bac ? n.aiuto : g.forma}</span></th>`;
+    }
     h += '</tr></thead><tbody>';
     for (const gl of G.GLIFI) {
       const col = G.ELEMENTI[gl.elemento].colore;
@@ -134,10 +155,11 @@
 
   // ---------- Annunci ----------
   let timerAnnuncio = 0;
-  G.annuncia = function (id) {
+  G.annuncia = id => G.annunciaTesto(G.NOMI[id] || id, (G.ELEMENTI[G.ELEMENTO_DI[id]] || G.ELEMENTI.arcano).colore);
+  G.annunciaTesto = function (testo, colore) {
     const e = $('#annuncio');
-    e.textContent = G.NOMI[id] || id;
-    e.style.color = (G.ELEMENTI[G.ELEMENTO_DI[id]] || G.ELEMENTI.arcano).colore;
+    e.textContent = testo;
+    e.style.color = colore;
     e.classList.remove('vivo'); void e.offsetWidth; e.classList.add('vivo');
     clearTimeout(timerAnnuncio); timerAnnuncio = setTimeout(() => e.classList.remove('vivo'), 1600);
   };
@@ -232,7 +254,9 @@
         c.restore();
       }
       if (m.stato === 'disegna' && m.tratto) tratto(c, m.tratto.punti, '#fff3d6', 1);
-      if (m.pizzicata || m.stato === 'disegna') {
+      if (m.bacchetta) {
+        disegnaPunta(c, m);
+      } else if (m.pizzicata || m.stato === 'disegna') {
         c.fillStyle = '#fff3d6'; c.beginPath(); c.arc(m.penna.x, m.penna.y, 6, 0, 6.283); c.fill();
       } else if (!m.strumento || m.strumento.tipo !== 'dita') {
         c.strokeStyle = 'rgba(227,194,126,0.7)'; c.lineWidth = 2; c.beginPath(); c.arc(m.penna.x, m.penna.y, 9, 0, 6.283); c.stroke();
@@ -250,6 +274,7 @@
         c.globalAlpha = 1;
       }
     }
+    if (modo === 'bacchetta') disegnaBacchetta(c);
     if (scheletro && G.ultimoEsito) {
       const e = G.ultimoEsito;
       c.font = '13px system-ui, sans-serif'; c.fillStyle = '#e3c27e';
@@ -258,6 +283,45 @@
     }
     c.restore();
   }
+  // la punta: anello che si chiude tenendola ferma, pieno mentre si disegna
+  function disegnaPunta(c, m) {
+    const x = m.punta.x, y = m.punta.y;
+    c.save();
+    if (m.stato === 'disegna') { c.fillStyle = '#fff3d6'; c.beginPath(); c.arc(x, y, 7, 0, 6.283); c.fill(); }
+    else if (m.stato === 'libera' && !(m.strumento && m.strumento.tipo === 'dita')) {
+      const k = G.caricaArmamento(m);
+      c.strokeStyle = 'rgba(227,194,126,0.35)'; c.lineWidth = 3; c.beginPath(); c.arc(x, y, 16, 0, 6.283); c.stroke();
+      if (k > 0) { c.strokeStyle = '#e3c27e'; c.lineWidth = k >= 1 ? 4 : 3; c.beginPath(); c.arc(x, y, 16, -Math.PI / 2, -Math.PI / 2 + k * 6.283); c.stroke(); }
+    }
+    c.restore();
+  }
+  function disegnaBacchetta(c) {
+    const B = G.bacchetta;
+    if (!B.calibrata) {
+      const r = Math.min(G.W, G.H) * 0.14, k = Math.min(1, B.tenutaCentro / 0.8);
+      c.save();
+      c.strokeStyle = 'rgba(227,194,126,0.5)'; c.lineWidth = 3; c.beginPath(); c.arc(G.W / 2, G.H / 2, r, 0, 6.283); c.stroke();
+      if (k > 0) { c.strokeStyle = '#e3c27e'; c.lineWidth = 5; c.beginPath(); c.arc(G.W / 2, G.H / 2, r, -Math.PI / 2, -Math.PI / 2 + k * 6.283); c.stroke(); }
+      c.fillStyle = '#efe4cf'; c.font = '22px "Palatino Linotype", Palatino, serif'; c.textAlign = 'center';
+      c.shadowColor = '#000'; c.shadowBlur = 8;
+      c.fillText('Metti il cappuccio rosso dentro il cerchio', G.W / 2, G.H / 2 + r + 40);
+      c.font = '15px system-ui, sans-serif';
+      c.fillText('Se non lo trova, tienilo lì e premi C', G.W / 2, G.H / 2 + r + 66);
+      c.restore();
+    }
+    if (scheletro && B.maschera) {
+      // cosa vede il rilevatore: la maschera del colore, in alto a destra
+      if (!maschera || maschera.width !== B.dw || maschera.height !== B.dh) { maschera = G.tela(B.dw, B.dh); }
+      const mc = maschera.getContext('2d'), img = mc.createImageData(B.dw, B.dh);
+      for (let i = 0; i < B.maschera.length; i++) { const v = B.maschera[i] ? 255 : 0; img.data[i * 4] = v; img.data[i * 4 + 1] = v * 0.3; img.data[i * 4 + 2] = v * 0.3; img.data[i * 4 + 3] = 200; }
+      mc.putImageData(img, 0, 0);
+      c.save(); c.translate(G.W - 10, 10); c.scale(-1, 1); c.drawImage(maschera, 0, 0, B.dw, B.dh); c.restore();
+      c.save(); c.font = '13px system-ui, sans-serif'; c.fillStyle = '#e3c27e'; c.textAlign = 'right';
+      c.fillText((B.calibrata ? 'tinta ' + Math.round(B.h0) + '°' : 'non calibrata') + ' · macchia ' + B.area + ' px', G.W - 10, B.dh + 28);
+      c.restore();
+    }
+  }
+  let maschera = null;
   function tratto(c, punti, colore, alfa, larghezza = 4) {
     if (punti.length < 2) return;
     c.save(); c.globalAlpha = alfa;
@@ -277,6 +341,13 @@
     G.ora += dtR;
     if (modo === 'titolo') { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#0d0b09'; ctx.fillRect(0, 0, canvas.width, canvas.height); return; }
     if (modo === 'webcam') { const el = maniDaVideo(); if (el) G.aggiornaMani(el, G.ora); }
+    else if (modo === 'bacchetta') {
+      if (video.readyState >= 2 && video.currentTime !== ultimoVideo) {
+        ultimoVideo = video.currentTime;
+        const pt = G.rilevaBacchetta(video, video.videoWidth, video.videoHeight);
+        G.aggiornaBacchetta(pt, G.ora, G.ora - (ultimaBacchetta || G.ora)); ultimaBacchetta = G.ora;
+      }
+    }
     else { G.simAggiorna(dtR); G.aggiornaMani(mouseDentro || G.sim.forzato ? [{ slot: 'Right', punti: G.simPunti() }] : [], G.ora, 0); }
 
     const dt = dtR * G.scena.scalaTempo;
@@ -284,7 +355,7 @@
     G.famiglio.aggiorna(dt);
 
     const b = G.base.getContext('2d');
-    if (modo === 'webcam') disegnaVideo(b);
+    if (modo === 'webcam' || modo === 'bacchetta') disegnaVideo(b);
     else { disegnaStanza(b); const m = G.mani.get('Right'); if (m && m.presente) disegnaManoFinta(b, m.p, m.dim); }
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
