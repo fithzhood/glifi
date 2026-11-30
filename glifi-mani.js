@@ -68,9 +68,12 @@
 
     // Pizzico: pollice e indice vicini con l'indice non chiuso nel palmo. Le altre dita possono
     // stare come vogliono: molti pizzicano con medio, anulare e mignolo piegati.
-    const piz = d(4, 8) / m.dim;
+    // il pollice spesso tocca il fianco dell'indice, non la punta: conta anche la falange vicina
+    const piz = Math.min(d(4, 8), d(4, 7) * 1.1) / m.dim;
     const indiceChiuso = d(8, 0) < d(5, 0) * 1.05;
-    const ora = !indiceChiuso && (m.pizzicata ? piz < C.PIZZICO_SU : piz < C.PIZZICO_GIU);
+    // mentre si disegna la mano si muove e il modello sbava: per mollare il tratto serve aprire davvero
+    const su = m.stato === 'disegna' ? C.PIZZICO_SU_TRATTO : C.PIZZICO_SU;
+    const ora = !indiceChiuso && (m.pizzicata ? piz < su : piz < C.PIZZICO_GIU);
     if (ora && !m.pizzicata) m.pizzicoDa = t;
     if (!ora && m.pizzicata) m.lasciatoDa = t;
     m.pizzicata = ora;
@@ -100,10 +103,15 @@
     const bloccata = !!m.strumento && m.strumento.tipo === 'dita'; // con le dita ardenti l'indice scrive col fuoco
 
     if (m.stato === 'disegna') {
-      if (m.pizzicata) {
+      // anche durante una breve perdita del pizzico la penna continua a scrivere: il glifo non si deforma
+      if (m.pizzicata || t - m.lasciatoDa <= C.TRATTO_PAUSA) {
         const u = m.tratto.punti[m.tratto.punti.length - 1];
-        if (Math.hypot(m.penna.x - u.x, m.penna.y - u.y) > 3) m.tratto.punti.push({ x: m.penna.x, y: m.penna.y, t });
-      } else if (t - m.lasciatoDa > C.TRATTO_PAUSA) chiudiTratto(m, t); // un fotogramma di pizzico perso non chiude il glifo
+        if (Math.hypot(m.penna.x - u.x, m.penna.y - u.y) > 3) m.tratto.punti.push({ x: m.penna.x, y: m.penna.y, t, perso: !m.pizzicata });
+      } else {
+        // togli la coda scritta dopo l'ultimo pizzico vero: è la mano che si apre
+        const pt = m.tratto.punti; while (pt.length > 2 && pt[pt.length - 1].perso) pt.pop();
+        chiudiTratto(m, t);
+      }
       return;
     }
 
