@@ -33,8 +33,9 @@ sopra al video e sotto all'interfaccia, come se la webcam guardasse attraverso u
 glifo, gesto, magia, grimorio, famiglio. Gesti: Spingi, Alza, Pugno, Ruota.
 Glifi: Triangolo, Cerchio, Zigzag, Spirale, Infinito.
 Bacchetta: penna o pennarello col cappuccio colorato (rosso di serie, C prende un altro colore).
-Il tratto si arma tenendo ferma la punta e si chiude fermandola. Gesti della bacchetta, stessa
-griglia: Affondo (= Spingi), Su (= Alza), Copri la punta con l'altra mano (= Pugno), Scuoti (= Ruota).
+Il tratto si arma tenendo ferma la punta e si chiude fermandola. Con il glifo carico compaiono
+quattro settori attorno alla punta, coi nomi delle magie: destra (= Spingi), su (= Alza),
+giù o coprire la punta con l'altra mano (= Pugno), sinistra (= Ruota).
 
 ## Tono per momento
 Errore: causa e rimedio ("Webcam non disponibile. Chiudi le altre app che la usano, oppure

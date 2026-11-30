@@ -30,8 +30,9 @@ window.GLIFI = window.GLIFI || {};
     BACCHETTA_FINE: 0.3,         // s di punta ferma per chiudere il glifo
     BACCHETTA_PERSA: 0.4,        // s senza punta che chiudono il tratto
     COPRI_TENUTA: 0.3,           // s di punta nascosta per il gesto Copri
-    SCUOTI_PX: 60,               // ampiezza minima di ogni scossa
-    AFFONDO_RAPPORTO: 1.35,      // quanto deve ingrandirsi la punta
+    SETTORE_RAGGIO: 0.09,        // raggio della zona neutra attorno alla punta, in frazione del lato corto
+    SETTORE_TENUTA: 0.12,        // s dentro un settore prima che parta la magia
+    CARICA_DURATA_BACCHETTA: 7,  // s in cui il glifo aspetta la scelta del settore
     // Colore della punta. Le labbra sono rosse ma meno sature di un cappuccio: la soglia di
     // saturazione è la leva principale per tenerle fuori.
     BACCHETTA_SAT_FATTORE: 0.8,  // saturazione minima = 80% di quella del cappuccio calibrato
@@ -68,12 +69,13 @@ window.GLIFI = window.GLIFI || {};
     { id: 'infinito',  nome: 'Infinito',  elemento: 'arcano' },
   ];
 
-  // nomi dei gesti con la bacchetta (stessa griglia, altri movimenti)
+  // Con la bacchetta la colonna della griglia si sceglie portando la punta in un settore
+  G.SETTORI = { destra: 'spingi', su: 'alza', giu: 'pugno', sinistra: 'ruota' };
   G.GESTI_BACCHETTA = {
-    spingi: { nome: 'Affondo', aiuto: 'verso lo schermo' },
-    alza: { nome: 'Su', aiuto: 'scatto in alto' },
-    pugno: { nome: 'Copri', aiuto: 'nascondi la punta' },
-    ruota: { nome: 'Scuoti', aiuto: 'destra e sinistra' },
+    spingi: { nome: 'Destra', aiuto: 'settore a destra' },
+    alza: { nome: 'Su', aiuto: 'settore in alto' },
+    pugno: { nome: 'Giù', aiuto: 'settore in basso, o copri la punta' },
+    ruota: { nome: 'Sinistra', aiuto: 'settore a sinistra' },
   };
   G.GESTI = [
     { id: 'spingi', nome: 'Spingi', forma: 'Scagliare' },

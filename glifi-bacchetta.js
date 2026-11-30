@@ -1,7 +1,8 @@
 'use strict';
 // Bacchetta: la punta colorata di una penna (cappuccio rosso di serie) seguita nel video.
 // Tratto: ferma la punta finché l'anello si chiude, disegna, fermati.
-// Gesti: Affondo (verso lo schermo), Su (scatto in alto), Copri (nascondi la punta con l'altra mano), Scuoti (destra-sinistra).
+// Scelta della magia: col glifo carico compaiono quattro settori attorno alla punta (su, giù,
+// destra, sinistra); portarci la punta lancia la magia. Coprire la punta vale come il settore giù.
 (function (G) {
   const C = G.C;
   const DW = 240;                 // larghezza dell'immagine analizzata
@@ -172,7 +173,7 @@
         // conta solo se è sparita dopo che il glifo si è caricato
         if (m.stato === 'carica' && m.persaDa > m.carica.t0) lancia(m, 'pugno');
       }
-      if (m.carica && t - m.carica.t0 > C.CARICA_DURATA) G._spegniCarica(m);
+      if (m.carica && t - m.carica.t0 > C.CARICA_DURATA_BACCHETTA) G._spegniCarica(m);
       m.armata = false; m.fermoDa = 0;
       return;
     }
@@ -197,10 +198,15 @@
 
     if (m.stato === 'carica') {
       const c = m.carica;
-      if (t - c.t0 > C.CARICA_DURATA) { G._spegniCarica(m); return; }
-      if (t - c.t0 < 0.15) return;
-      const g = rilevaGesto(m, t, c.t0);
-      if (g) lancia(m, g);
+      if (t - c.t0 > C.CARICA_DURATA_BACCHETTA) { G._spegniCarica(m); return; }
+      if (!c.centro) preparaSettori(m, c);
+      const s = settoreDi(m, c);
+      // il settore in cui la punta si trova già all'inizio non conta finché non ne esce
+      if (s !== c.bloccato) c.bloccato = null;
+      if (s && s !== c.bloccato) {
+        if (s !== c.settore) { c.settore = s; c.settoreDa = t; }
+        else if (t - c.settoreDa >= C.SETTORE_TENUTA) lancia(m, G.SETTORI[s]);
+      } else c.settore = null;
       return;
     }
 
@@ -224,27 +230,20 @@
     G.lancia(G.GRIGLIA[c.glifo][g], m, { glifo: c.glifo, gesto: g });
   }
 
-  function rilevaGesto(m, t, da) {
-    const s = m.storia.filter(q => q.t >= da);
-    if (s.length < 3) return null;
-    // Scuoti: almeno tre cambi di verso orizzontali ampi in 0,8 s
-    const ss = s.filter(q => t - q.t <= 0.8);
-    let estremi = [ss[0].x], verso = 0;
-    for (let i = 1; i < ss.length; i++) {
-      const dx = ss[i].x - estremi[estremi.length - 1];
-      if (verso === 0) { if (Math.abs(dx) > 25) verso = Math.sign(dx); continue; }
-      if (Math.sign(dx) === verso) estremi[estremi.length - 1] = ss[i].x;
-      else if (Math.abs(dx) > C.SCUOTI_PX) { estremi.push(ss[i].x); verso = -verso; }
-    }
-    if (estremi.length >= 4) return 'ruota';
-    // Affondo: la punta si ingrandisce
-    const sa = s.filter(q => t - q.t <= 0.4);
-    let lmin = Infinity; for (const q of sa) lmin = Math.min(lmin, q.dim);
-    if (m.lato / lmin >= C.AFFONDO_RAPPORTO && lmin > 3) return 'spingi';
-    // Su: scatto verso l'alto
-    const su = s.filter(q => t - q.t <= C.ALZA_FINESTRA);
-    let ymax = -Infinity; for (const q of su) ymax = Math.max(ymax, q.y);
-    if (ymax - m.centro.y >= C.ALZA_FRAZIONE * G.H) return 'alza';
-    return null;
+  // ---------- Settori ----------
+  G.raggioSettori = () => C.SETTORE_RAGGIO * Math.min(G.W, G.H);
+  // centro dei settori: dove è finito il glifo, spostato quanto basta perché i settori stiano nello schermo
+  function preparaSettori(m, c) {
+    const R = G.raggioSettori(), mx = R * 2.3, my = R * 2.3;
+    c.centro = { x: Math.min(Math.max(m.punta.x, mx), G.W - mx), y: Math.min(Math.max(m.punta.y, my), G.H - my) };
+    c.bloccato = settoreDi(m, c);
+    c.settore = null;
   }
+  function settoreDi(m, c) {
+    const dx = m.punta.x - c.centro.x, dy = m.punta.y - c.centro.y;
+    if (Math.hypot(dx, dy) < G.raggioSettori()) return null;
+    if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'destra' : 'sinistra';
+    return dy > 0 ? 'giu' : 'su';
+  }
+
 })(window.GLIFI);

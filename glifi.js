@@ -241,7 +241,7 @@
       tratto(c, tr.punti, tr.colore, 1 - tr.t / tr.d);
     }
     for (const m of G.mani.values()) {
-      if (!m.presente) continue;
+      if (!m.presente) { if (m.bacchetta && m.carica && m.carica.centro) disegnaSettori(c, m); continue; } // i settori restano anche con la punta coperta
       if (scheletro && modo === 'webcam') {
         c.strokeStyle = 'rgba(227,194,126,0.5)'; c.lineWidth = 2;
         for (const ch of [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12], [9, 13, 14, 15, 16], [13, 17, 18, 19, 20], [0, 17]]) { c.beginPath(); ch.forEach((k, j) => j ? c.lineTo(m.p[k].x, m.p[k].y) : c.moveTo(m.p[k].x, m.p[k].y)); c.stroke(); }
@@ -261,7 +261,8 @@
       } else if (!m.strumento || m.strumento.tipo !== 'dita') {
         c.strokeStyle = 'rgba(227,194,126,0.7)'; c.lineWidth = 2; c.beginPath(); c.arc(m.penna.x, m.penna.y, 9, 0, 6.283); c.stroke();
       }
-      if (m.carica) {
+      if (m.carica && m.bacchetta && m.carica.centro) disegnaSettori(c, m);
+      else if (m.carica) {
         const el = G.GLIFI.find(g => g.id === m.carica.glifo).elemento, col = G.ELEMENTI[el].colore;
         const x = m.centro.x, y = m.centro.y - m.dim * 1.9, k = 1 - (G.ora - m.carica.t0) / G.C.CARICA_DURATA;
         const forma = G.formaGlifo(m.carica.glifo), r = 24 * (1 + 0.06 * Math.sin(G.ora * 8));
@@ -322,6 +323,33 @@
     }
   }
   let maschera = null;
+  // quattro settori attorno alla punta, ognuno col nome della magia che lancia
+  function disegnaSettori(c, m) {
+    const ca = m.carica, el = G.GLIFI.find(g => g.id === ca.glifo).elemento, col = G.ELEMENTI[el].colore;
+    const R = G.raggioSettori(), R2 = R * 2.2, x = ca.centro.x, y = ca.centro.y;
+    const resta = 1 - (G.ora - ca.t0) / G.C.CARICA_DURATA_BACCHETTA;
+    const DIR = { destra: 0, giu: Math.PI / 2, sinistra: Math.PI, su: -Math.PI / 2 };
+    c.save();
+    for (const [nome, a] of Object.entries(DIR)) {
+      const sopra = ca.settore === nome, chiuso = ca.bloccato === nome;
+      c.beginPath(); c.arc(x, y, R2, a - Math.PI / 4 + 0.04, a + Math.PI / 4 - 0.04); c.arc(x, y, R, a + Math.PI / 4 - 0.04, a - Math.PI / 4 + 0.04, true); c.closePath();
+      c.globalAlpha = chiuso ? 0.08 : sopra ? 0.42 : 0.16; c.fillStyle = col; c.fill();
+      c.globalAlpha = chiuso ? 0.2 : sopra ? 1 : 0.55; c.strokeStyle = col; c.lineWidth = sopra ? 3 : 1.5; c.stroke();
+      const id = G.GRIGLIA[ca.glifo][G.SETTORI[nome]];
+      c.globalAlpha = chiuso ? 0.35 : 1; c.fillStyle = sopra ? '#fff8e6' : col;
+      c.font = (sopra ? '600 ' : '') + '17px "Palatino Linotype", Palatino, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.shadowColor = '#000'; c.shadowBlur = 6;
+      c.fillText(G.NOMI[id], x + Math.cos(a) * (R + R2) / 2, y + Math.sin(a) * (R + R2) / 2);
+      c.shadowBlur = 0;
+    }
+    // glifo al centro e anello del tempo che resta
+    c.globalAlpha = 1;
+    const forma = G.formaGlifo(ca.glifo), r = R * 0.45;
+    tratto(c, forma.map(q => ({ x: x + q.x * r, y: y + q.y * r })), col, 1, 2.5);
+    c.strokeStyle = col; c.lineWidth = 2; c.globalAlpha = 0.7;
+    c.beginPath(); c.arc(x, y, R * 0.85, -Math.PI / 2, -Math.PI / 2 + Math.max(0, resta) * 6.283); c.stroke();
+    c.restore();
+  }
   function tratto(c, punti, colore, alfa, larghezza = 4) {
     if (punti.length < 2) return;
     c.save(); c.globalAlpha = alfa;
