@@ -9,7 +9,7 @@ mondo che reagisce: si brucia, si ghiaccia, si appanna, si rompe.
 Glifo (disegnato col pizzico pollice-indice) + gesto = magia. Il glifo sceglie l'elemento,
 il gesto la forma. Griglia 5×4 in `glifi-config.js`, modificabile senza toccare il resto.
 "Spingere" va sempre verso il vetro: l'impatto cade dove sta la mano.
-Tutto ciò che resta a schermo si congeda rifacendo la stessa magia.
+Ogni magia si esaurisce da sola (durate in `G.C.DURATE`), tranne il famiglio. Rifacendo la stessa magia la si congeda prima.
 
 ## Colori (uno per elemento, sono il significato)
 - Brace #ff8a2b: fuoco

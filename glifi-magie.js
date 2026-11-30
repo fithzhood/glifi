@@ -16,6 +16,7 @@
   const mano = slot => { const m = G.mani.get(slot); return m && m.presente ? m : null; };
   const maniPresenti = () => [...G.mani.values()].filter(m => m.presente);
   const F = () => G.famiglio;
+  const D = () => G.C.DURATE;
   function lampo(a, col) { if (a >= S.lampo.a) S.lampo = { a, col }; }
 
   // ---------- Lancio ----------
@@ -65,7 +66,7 @@
       S.carta = { BW, BH, v, tela, grana, img: tela.getContext('2d').createImageData(BW, BH), t: 0, fase: 'brucia', p: -0.05 };
     },
     ditaArdenti(m) {
-      const s = { tipo: 'dita', slot: m.slot, fine: G.ora + 10, ultima: null, scia: [] };
+      const s = { tipo: 'dita', slot: m.slot, fine: G.ora + D().ditaArdenti, ultima: null, scia: [] };
       S.strumenti.push(s); m.strumento = s;
     },
 
@@ -88,7 +89,7 @@
       S.gelo = { p: 0, stato: 'cresce', fusione: 0, buchi: [], bucoFalo: 0 };
     },
     caleidoscopio(m) {
-      const s = { tipo: 'caleido', slot: m.slot, fine: G.ora + 12, a0: m.angoloTot, rot: 0, alfa: 0 };
+      const s = { tipo: 'caleido', slot: m.slot, fine: G.ora + D().caleidoscopio, a0: m.angoloTot, rot: 0, alfa: 0 };
       S.strumenti = S.strumenti.filter(q => q.tipo !== 'caleido');
       S.strumenti.push(s); m.strumento = s;
     },
@@ -115,7 +116,7 @@
     },
     temporale() {
       if (S.temporale) { S.temporale.t = 0; return; }
-      S.temporale = { t: 0, durata: 22, alfa: 0, prossimo: 1.3,
+      S.temporale = { t: 0, durata: D().temporale, alfa: 0, prossimo: 1.3,
         gocce: Array.from({ length: 280 }, () => ({ x: rnd(-100, G.W), y: rnd(-G.H, G.H), v: rnd(900, 1400), l: rnd(14, 28) })) };
     },
     cordeElettriche() {
@@ -153,11 +154,11 @@
     nebbia() {
       if (S.nebbia) { S.nebbia.t = 0; return; }
       const mw = Math.ceil(G.W / 6), mh = Math.ceil(G.H / 6);
-      S.nebbia = { t: 0, durata: 30, alfa: 0, mask: G.tela(mw, mh), tmp: G.tela(mw, mh), nuvole: texNuvole(mw, mh), prec: {}, off: 0 };
+      S.nebbia = { t: 0, durata: D().nebbia, alfa: 0, mask: G.tela(mw, mh), tmp: G.tela(mw, mh), nuvole: texNuvole(mw, mh), prec: {}, off: 0 };
     },
     vortice(m) {
       S.strumenti = S.strumenti.filter(q => q.tipo !== 'vortice');
-      const s = { tipo: 'vortice', slot: m.slot, fine: G.ora + 8, R: 430, fuoco: false, pugnoVisto: false, ang: 0, x: m.centro.x, y: m.centro.y };
+      const s = { tipo: 'vortice', slot: m.slot, fine: G.ora + D().vortice, R: 430, fuoco: false, pugnoVisto: false, ang: 0, x: m.centro.x, y: m.centro.y };
       S.strumenti.push(s); m.strumento = s;
     },
 
@@ -165,7 +166,7 @@
     eco() {
       if (S.eco) { S.eco.t = 0; return; }
       const w = Math.ceil(G.W / 4), h = Math.ceil(G.H / 4);
-      S.eco = { t: 0, durata: 9, alfa: 0, ring: Array.from({ length: 37 }, () => G.tela(w, h)), pieni: 0, idx: 0, acc: 0 };
+      S.eco = { t: 0, durata: D().eco, alfa: 0, ring: Array.from({ length: 37 }, () => G.tela(w, h)), pieni: 0, idx: 0, acc: 0 };
     },
     famiglio(m) {
       const f = F();
@@ -183,7 +184,7 @@
     },
     clessidra(m) {
       S.strumenti = S.strumenti.filter(q => q.tipo !== 'clessidra');
-      const s = { tipo: 'clessidra', slot: m.slot, fine: G.ora + 10, a0: m.angoloTot };
+      const s = { tipo: 'clessidra', slot: m.slot, fine: G.ora + D().clessidra, a0: m.angoloTot };
       S.strumenti.push(s); m.strumento = s;
     },
   };
@@ -404,7 +405,10 @@
     const fa = S.evoc.falo;
     if (fa) {
       fa.t += dt; fa.ravviva = Math.max(0, fa.ravviva - dt);
-      fa.acc += dt * 55 * (fa.ravviva > 0 ? 3 : 1);
+      const resta = D().falo - fa.t;
+      if (resta <= 0) { G.esplosione('fumo', fa.x, fa.y - 30, 26, 20, 90, 2.2, 30); S.evoc.falo = null; }
+      // negli ultimi secondi la fiamma cala
+      fa.acc += dt * 55 * (fa.ravviva > 0 ? 3 : 1) * clamp(resta / 3, 0.15, 1);
       while (fa.acc >= 1) { fa.acc--; G.emetti('fuoco', fa.x + rnd(-28, 28), fa.y - rnd(0, 12), rnd(-20, 20), rnd(-130, -40), rnd(0.6, 1.1), rnd(18, 30)); }
       if (Math.random() < dt * (fa.ravviva > 0 ? 12 : 2)) G.emetti('scintilla', fa.x + rnd(-20, 20), fa.y - 40, rnd(-80, 80), rnd(-400, -150), rnd(0.6, 1.2), 1.5);
       if (Math.random() < dt * 4) G.emetti('fumo', fa.x + rnd(-15, 15), fa.y - 150, rnd(-10, 10), -30, 3, 22);
@@ -418,6 +422,7 @@
     const nu = S.evoc.nuvola;
     if (nu) {
       nu.t += dt;
+      if (nu.t > D().nuvolaDiNeve) nu.via = true;
       nu.alfa = nu.via ? nu.alfa - dt * 1.2 : Math.min(1, nu.alfa + dt * 1.5);
       if (nu.alfa <= 0 && nu.via) S.evoc.nuvola = null;
       else if (!nu.via) { nu.acc += dt * 30; while (nu.acc >= 1) { nu.acc--; G.emetti('neve', nu.x + rnd(-nu.w * 0.4, nu.w * 0.4), nu.y + 30, 0, 40, 40, rnd(1.8, 3.6)); } }
@@ -427,6 +432,8 @@
     const sf = S.evoc.sfera;
     if (sf) {
       sf.t += dt; sf.prossimo -= dt;
+      sf.alfa = clamp(Math.min(sf.t / 0.4, (D().sferaDiPlasma - sf.t) / 0.8), 0, 1);
+      if (sf.t > D().sferaDiPlasma) S.evoc.sfera = null;
       for (const a of sf.angoli) a.a += a.v * dt;
       if (sf.prossimo <= 0) {
         sf.prossimo = 0.06; sf.fil = []; sf.tocchi = [];
@@ -445,6 +452,8 @@
     // corde
     const co = S.evoc.corde;
     if (co) {
+      co.t = (co.t || 0) + dt;
+      if (co.t > D().cordeElettriche) co.via = true;
       co.alfa = co.via ? co.alfa - dt * 2 : Math.min(1, co.alfa + dt * 2);
       if (co.via && co.alfa <= 0) S.evoc.corde = null;
       else {
@@ -532,6 +541,7 @@
     // gelo
     const ge = S.gelo;
     if (ge) {
+      if (ge.stato === 'ghiacciato') { ge.tGhiaccio = (ge.tGhiaccio || 0) + dt; if (ge.tGhiaccio > D().glaciazione) disgelo(); }
       if (ge.stato === 'cresce') { ge.p += dt / 2.2; if (ge.p >= 1) { ge.p = 1; ge.stato = 'ghiacciato'; const f = F(); if (f) f.evento('congelato'); } }
       else if (ge.stato === 'scioglie') {
         ge.fusione += dt / 2;
@@ -576,7 +586,7 @@
           S.proiettili.splice(i, 1);
           if (p.alFamiglio && fam && fam.attivo) { fam.evento('dardo'); continue; }
           if (G.impatto(p.x, p.y, 'ghiaccio')) continue;
-          S.dardi.push({ x: p.x, y: p.y, ang: p.ang, crepe: crepe(), vita: 12, max: 12 });
+          S.dardi.push({ x: p.x, y: p.y, ang: p.ang, crepe: crepe(), vita: D().dardiDiGhiaccio, max: D().dardiDiGhiaccio });
           G.esplosione('brina', p.x, p.y, 14, 60, 260, 0.5, 8);
         }
       }
@@ -635,7 +645,7 @@
     for (let i = 0; i < 40; i++) G.emetti('scintilla', x, y, rnd(-700, 700), rnd(-700, 400), rnd(0.4, 1), 1.8);
     G.esplosione('fumo', x, y, 18, 30, 140, 2, 26);
     lampo(0.35, '255,160,60');
-    S.segni.push({ x, y, r: r * 1.6 + 50, vita: 7, max: 7, rot: rnd(0, 6.28), forma: Array.from({ length: 14 }, () => rnd(0.7, 1.15)) });
+    S.segni.push({ x, y, r: r * 1.6 + 50, vita: D().bruciatura, max: D().bruciatura, rot: rnd(0, 6.28), forma: Array.from({ length: 14 }, () => rnd(0.7, 1.15)) });
     const f = F(); if (f) f.evento('fuoco', { x, y });
   }
   function pizzicaCorda(i, vel, pos) {
@@ -654,6 +664,7 @@
   function aggiornaFoglie(dt, campi) {
     const fo = S.evoc.foglie; if (!fo) return;
     fo.t += dt; fo.disperse = Math.max(0, fo.disperse - dt);
+    if (!fo.via && fo.t > D().foglie) { fo.via = true; fo.disperse = 99; for (const b of fo.b) { b.vx += rnd(-300, 300); b.vy += rnd(-400, 100); } }
     if (fo.via && fo.t > 0) { fo.viaT = (fo.viaT || 0) + dt; if (fo.viaT > 1.6) { S.evoc.foglie = null; return; } }
     // il bersaglio è la punta dell'indice più vicina al centro dello stormo
     let cx = 0, cy = 0; for (const b of fo.b) { cx += b.x; cy += b.y; } cx /= fo.b.length; cy /= fo.b.length;
@@ -777,7 +788,7 @@
     // sfera di plasma
     const sf = S.evoc.sfera;
     if (sf) {
-      ctx.save();
+      ctx.save(); ctx.globalAlpha = sf.alfa ?? 1;
       const g = ctx.createRadialGradient(sf.x, sf.y, sf.r * 0.1, sf.x, sf.y, sf.r);
       g.addColorStop(0, 'rgba(60,30,90,0.55)'); g.addColorStop(0.8, 'rgba(70,60,140,0.35)'); g.addColorStop(1, 'rgba(150,190,255,0.45)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sf.x, sf.y, sf.r, 0, 6.283); ctx.fill();

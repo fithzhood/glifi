@@ -23,7 +23,16 @@ window.GLIFI = window.GLIFI || {};
     LISCIATURA: 0.45,            // 0 = nessuna, 1 = immobile
     MANO_PERSA_GRAZIA: 0.25,
     MAX_PARTICELLE: 2600,
-    FAMIGLIO_SONNO: 30,          // s senza magie prima che il famiglio dorma
+    FAMIGLIO_SONNO: 30,
+    // Durata in secondi di ogni magia che resta a schermo. Il famiglio non scade.
+    // Rifare la stessa magia la congeda prima.
+    DURATE: {
+      falo: 25, nuvolaDiNeve: 20, sferaDiPlasma: 25, cordeElettriche: 40, foglie: 25,
+      glaciazione: 15,       // da quando lo schermo è tutto ghiacciato; poi si scioglie
+      temporale: 22, nebbia: 30, eco: 9,
+      ditaArdenti: 10, caleidoscopio: 12, vortice: 8, clessidra: 10,
+      bruciatura: 7, dardiDiGhiaccio: 12,
+    },          // s senza magie prima che il famiglio dorma
   };
 
   G.ELEMENTI = {
