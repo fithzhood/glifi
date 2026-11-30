@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Glifi</title>
-<link rel="stylesheet" href="glifi.css?v=24">
+<link rel="stylesheet" href="glifi.css?v=26">
 </head>
 <body>
 <canvas id="scena"></canvas>
@@ -12,14 +12,12 @@
 
 <section id="titolo">
   <h1>Glifi</h1>
-  <p class="istruzione">Unisci pollice e indice e disegna un triangolo nell'aria.<br>Poi apri la mano e spingila verso lo schermo.</p>
+  <p class="istruzione">Prendi una penna col cappuccio rosso.<br>Tieni ferma la punta, disegna un triangolo nell'aria e fermati.</p>
   <div class="bottoni">
-    <button id="btn-webcam" class="primario">Accendi la webcam</button>
-    <button id="btn-bacchetta">Usa la bacchetta</button>
-    <button id="btn-mouse">Prova col mouse</button>
+    <button id="btn-bacchetta" class="primario">Accendi la webcam</button>
   </div>
   <p id="stato" role="status"></p>
-  <p class="nota">Bacchetta: una penna o un pennarello col cappuccio rosso. Le immagini della webcam restano sul tuo computer.</p>
+  <p class="nota">Le immagini della webcam restano sul tuo computer.</p>
   <p id="versione"></p>
 </section>
 
@@ -30,25 +28,25 @@
   <button id="btn-audio">Accendi audio</button>
 </nav>
 <p id="aiuto-bacchetta">Tieni ferma la punta finché l'anello si chiude, disegna il glifo e fermati. Poi porta la punta nel settore della magia che vuoi. C ricalibra il colore.</p>
-<p id="aiuto-mouse">Tieni premuto e disegna. Poi F pugno, S spingi, A alza, R ruota. La rotellina gira la mano.</p>
 
 <section id="grimorio" aria-label="Grimorio">
   <h2>Grimorio</h2>
-  <p class="regola">Disegna il glifo tenendo uniti pollice e indice, poi fai il gesto entro 5 secondi.
+  <p class="regola">Tieni ferma la punta finché l'anello si chiude, disegna il glifo e fermati: attorno alla punta compaiono quattro settori, portala in quello della magia che vuoi.
     Ogni magia si esaurisce da sola dopo qualche secondo, tranne il famiglio; rifacendo la stessa magia la congedi prima.</p>
   <div id="tabella"></div>
   <p class="crediti">Suoni: Ninja Adventure di Pixel-Boy e AAA, e Kenney (CC0).</p>
   <button id="btn-chiudi">Chiudi grimorio</button>
 </section>
 
-<script src="glifi-config.js?v=24"></script>
-<script src="glifi-riconoscitore.js?v=24"></script>
-<script src="glifi-particelle.js?v=24"></script>
-<script src="glifi-mani.js?v=24"></script>
-<script src="glifi-bacchetta.js?v=24"></script>
-<script src="glifi-suono.js?v=24"></script>
-<script src="glifi-magie.js?v=24"></script>
-<script src="glifi-famiglio.js?v=24"></script>
-<script src="glifi.js?v=24"></script>
+<script src="glifi-config.js?v=26"></script>
+<script src="glifi-riconoscitore.js?v=26"></script>
+<script src="glifi-particelle.js?v=26"></script>
+<script src="glifi-mani.js?v=26"></script>
+<script src="glifi-bacchetta.js?v=26"></script>
+<script src="glifi-suono.js?v=26"></script>
+<script src="glifi-magie.js?v=26"></script>
+<script src="glifi-magie2.js?v=26"></script>
+<script src="glifi-famiglio.js?v=26"></script>
+<script src="glifi.js?v=26"></script>
 </body>
 </html>

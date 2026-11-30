@@ -91,6 +91,19 @@
       for (let i = 0; i <= n; i++) { const t = i / n; const r = 0.12 + 0.88 * t; const a = verso * giri * 2 * Math.PI * t; p.push({ x: r * Math.cos(a), y: r * Math.sin(a) }); }
       return fuori ? p : p.reverse();
     },
+    // stella a cinque punte disegnata in un tratto solo (pentagramma)
+    stella(verso = 1, inizio = 0) {
+      const v = [];
+      for (let k = 0; k <= 5; k++) { const a = -Math.PI / 2 + verso * ((k * 2 + inizio) % 5) * 2 * Math.PI / 5; v.push({ x: Math.cos(a), y: Math.sin(a) }); }
+      return interpola(v, 14);
+    },
+    // quadrato chiuso, partendo da un angolo qualunque
+    quadrato(verso = 1, inizio = 0) {
+      const v0 = [{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }];
+      const ord = verso > 0 ? [0, 1, 2, 3] : [0, 3, 2, 1];
+      const v = []; for (let k = 0; k <= 4; k++) v.push(v0[ord[(k + inizio) % 4]]);
+      return interpola(v, 16);
+    },
     infinito(verso = 1, specchio = 1, t0 = Math.PI / 2) {
       const p = []; const n = 96;
       for (let i = 0; i <= n; i++) { const t = t0 + verso * 2 * Math.PI * i / n; p.push({ x: specchio * Math.cos(t), y: Math.sin(t) * Math.cos(t) }); }
@@ -113,6 +126,8 @@
   for (const n of [4, 5, 6]) for (const inv of [false, true]) for (const sg of [false, true]) aggiungi('zigzag', FORME.zigzag(n, inv, sg));
   for (const v of [1, -1]) for (const f of [true, false]) for (const g of [1.8, 2.4]) aggiungi('spirale', FORME.spirale(g, v, f));
   for (const v of [1, -1]) for (const s of [1, -1]) for (let k = 0; k < 8; k++) aggiungi('infinito', FORME.infinito(v, s, k * Math.PI / 4));
+  for (const v of [1, -1]) for (let k = 0; k < 5; k++) aggiungi('stella', FORME.stella(v, k));
+  for (const v of [1, -1]) for (let k = 0; k < 4; k++) aggiungi('quadrato', FORME.quadrato(v, k));
 
   G.riconosci = function (punti) {
     if (!punti || punti.length < 10) return null;
@@ -124,11 +139,56 @@
     }
     const ord = Object.entries(migliori).sort((a, b) => a[1] - b[1]);
     const ris = { id: ord[0][0], punteggio: 1 - ord[0][1] / META_DIAG, secondo: ord[1][0], punteggio2: 1 - ord[1][1] / META_DIAG, angoli: contaAngoli(punti) };
-    // Cerchio e triangolo fatti in fretta si somigliano: decidono gli spigoli
-    if (ris.id === 'cerchio' && ris.angoli >= 2) { ris.id = 'triangolo'; ris.punteggio = Math.max(ris.punteggio, 1 - migliori.triangolo / META_DIAG); }
-    else if (ris.id === 'triangolo' && ris.angoli === 0 && 'cerchio' in migliori) { ris.id = 'cerchio'; ris.punteggio = Math.max(ris.punteggio, 1 - migliori.cerchio / META_DIAG); }
+    // Cerchio, triangolo e quadrato fatti in fretta si somigliano: decidono i vertici
+    // dell'involucro convesso semplificato. Stella e spirale: la stella si incrocia, la spirale no.
+    const sc = id => id in migliori ? 1 - migliori[id] / META_DIAG : 0;
+    const scegli = id => { ris.punteggio = Math.max(ris.punteggio, sc(id)); ris.id = id; };
+    if (['cerchio', 'triangolo', 'quadrato'].includes(ris.id)) {
+      const v = verticiInvolucro(punti); ris.vertici = v;
+      if (v <= 3) scegli('triangolo');
+      else if (v === 4) scegli('quadrato');
+      else if (v >= 6) scegli('cerchio');
+    } else if (ris.id === 'spirale' || ris.id === 'stella') {
+      ris.incroci = incroci(punti);
+      scegli(ris.incroci >= 3 ? 'stella' : 'spirale');
+    }
     return ris;
   };
+
+  // Involucro convesso (catena monotona), poi semplificato: quanti vertici veri ha la figura
+  function verticiInvolucro(punti) {
+    const p = ricampiona(punti, 64).map(q => [q.x, q.y]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const giu = [], su = [];
+    for (const q of p) { while (giu.length >= 2 && cr(giu[giu.length - 2], giu[giu.length - 1], q) <= 0) giu.pop(); giu.push(q); }
+    for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (su.length >= 2 && cr(su[su.length - 2], su[su.length - 1], q) <= 0) su.pop(); su.push(q); }
+    const h = giu.slice(0, -1).concat(su.slice(0, -1));
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of h) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+    const eps = 0.09 * Math.hypot(x1 - x0, y1 - y0);
+    // Douglas-Peucker sul poligono chiuso, partendo dai due punti più lontani
+    let ia = 0, ib = 0, dm = -1;
+    for (let i = 0; i < h.length; i++) for (let j = i + 1; j < h.length; j++) { const d = Math.hypot(h[i][0] - h[j][0], h[i][1] - h[j][1]); if (d > dm) { dm = d; ia = i; ib = j; } }
+    const dp = (a, b) => {
+      const seg = []; for (let k = a; k !== b; k = (k + 1) % h.length) seg.push(h[k]); seg.push(h[b]);
+      const out = [];
+      (function r(i0, i1) {
+        const A = seg[i0], Bq = seg[i1], L = Math.hypot(Bq[0] - A[0], Bq[1] - A[1]) || 1;
+        let im = -1, dmx = 0;
+        for (let i = i0 + 1; i < i1; i++) { const d = Math.abs((Bq[0] - A[0]) * (A[1] - seg[i][1]) - (A[0] - seg[i][0]) * (Bq[1] - A[1])) / L; if (d > dmx) { dmx = d; im = i; } }
+        if (dmx > eps) { r(i0, im); out.push(seg[im]); r(im, i1); }
+      })(0, seg.length - 1);
+      return out.length;
+    };
+    return 2 + dp(ia, ib) + dp(ib, ia);
+  }
+  // Quante volte il tratto si incrocia
+  function incroci(punti) {
+    const p = ricampiona(punti, 48); let n = 0;
+    const inc = (a, b, c, d) => { const o = (p1, p2, p3) => Math.sign((p2.x - p1.x) * (p3.y - p1.y) - (p2.y - p1.y) * (p3.x - p1.x)); return o(a, b, c) !== o(a, b, d) && o(c, d, a) !== o(c, d, b); };
+    for (let i = 0; i < p.length - 1; i++) for (let j = i + 2; j < p.length - 1; j++) { if (i === 0 && j === p.length - 2) continue; if (inc(p[i], p[i + 1], p[j], p[j + 1])) n++; }
+    return n;
+  }
 
   // Spigoli: punti in cui la direzione gira di colpo (più di 55° su un breve tratto)
   function contaAngoli(punti) {
@@ -148,7 +208,8 @@
   // Forma ideale per disegnare l'icona di un glifo (normalizzata in [-1,1])
   G.formaGlifo = function (id) {
     const p = { cerchio: FORME.cerchio(1), triangolo: FORME.triangolo(1), zigzag: FORME.zigzag(4).map(q => ({ x: q.x * 2 - 1, y: q.y * 1.6 - 0.45 })),
-      spirale: FORME.spirale(2.25), infinito: FORME.infinito().map(q => ({ x: q.x, y: q.y * 1.5 })) }[id];
+      spirale: FORME.spirale(2.25), infinito: FORME.infinito().map(q => ({ x: q.x, y: q.y * 1.5 })),
+      stella: FORME.stella(), quadrato: FORME.quadrato().map(q => ({ x: q.x * 0.85, y: q.y * 0.85 })) }[id];
     return p;
   };
   G._FORME = FORME;

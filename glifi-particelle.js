@@ -67,6 +67,7 @@
         case 'vapore': p.vy -= 50 * dt; p.vx *= k(0.96); break;
         case 'cenere': p.vy += 35 * dt; p.vx += Math.sin(p.fase + p.vita * 3) * 30 * dt; p.vx *= k(0.98); p.vy *= k(0.985); p.rot += dt * 3; break;
         case 'goccia': p.vy += 260 * dt; break;
+        case 'coriandolo': p.vy += 260 * dt; p.vx *= k(0.96); p.vy *= k(0.97); p.vx += Math.sin(p.fase + p.vita * 7) * 90 * dt; p.rot += dt * 6; break;
         case 'cuore': p.vx *= k(0.95); p.vy *= k(0.985); p.rot = Math.sin(p.fase + p.vita * 4) * 0.3; break;
         case 'neve':
           if (p.posata) { p.vx = 0; p.vy = 0; break; }
@@ -97,10 +98,19 @@
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillRect(-p.r, -p.r * 0.5, p.r * 2, p.r); ctx.restore();
       } else if (p.tipo === 'neve') {
         ctx.globalAlpha = Math.min(1, f * 3) * 0.95; ctx.fillStyle = '#f4f9ff';
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill();
+        if (p.r > 3.1) {
+          // i fiocchi più grandi sono cristalli a sei punte
+          ctx.strokeStyle = '#f4f9ff'; ctx.lineWidth = 1; ctx.beginPath();
+          for (let i = 0; i < 3; i++) { const a = p.rot + i * Math.PI / 3, r = p.r * 1.6; ctx.moveTo(p.x - Math.cos(a) * r, p.y - Math.sin(a) * r); ctx.lineTo(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r); }
+          ctx.stroke(); ctx.beginPath(); ctx.arc(p.x, p.y, 1.2, 0, 6.283); ctx.fill();
+        } else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 6.283); ctx.fill(); }
       } else if (p.tipo === 'goccia') {
         ctx.globalAlpha = Math.min(1, f * 2) * 0.7; ctx.strokeStyle = '#cfeeff'; ctx.lineWidth = p.r;
         ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, p.y - Math.min(30, p.vy * 0.05)); ctx.stroke();
+      } else if (p.tipo === 'coriandolo') {
+        ctx.globalAlpha = Math.min(1, f * 3); ctx.fillStyle = p.col;
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(Math.cos(p.fase + p.vita * 9), 1);
+        ctx.fillRect(-p.r * 0.5, -p.r * 0.3, p.r, p.r * 0.6); ctx.restore();
       } else if (p.tipo === 'cuore') {
         ctx.globalAlpha = Math.min(1, f * 2); ctx.fillStyle = '#ff8fab';
         const r = p.r * (0.7 + 0.3 * f);

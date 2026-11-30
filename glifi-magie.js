@@ -13,6 +13,7 @@
     lampo: { a: 0, col: '255,255,255' },
   };
   G.strumentoAttivo = s => S.strumenti.includes(s);
+  G.scuoti = v => { S.scossa = Math.max(S.scossa || 0, v); };
   const mano = slot => { const m = G.mani.get(slot); return m && m.presente ? m : null; };
   const maniPresenti = () => [...G.mani.values()].filter(m => m.presente);
   const F = () => G.famiglio;
@@ -116,7 +117,7 @@
         if (i === 0 && fam && fam.attivo && dist(fam.x, fam.y, x, y) < R) { tx = fam.x; ty = fam.y; fam.evento('saetta'); }
         S.fulmini.push({ x1: x, y1: y, x2: tx, y2: ty, vita: 0.4, max: 0.4, prossimo: 0, f: null, scala: temp ? 1.8 : 1, rami: temp ? 4 : 2 });
       }
-      lampo(temp ? 0.75 : 0.28, '225,235,255');
+      lampo(temp ? 0.75 : 0.28, '225,235,255'); G.scuoti(temp ? 0.5 : 0.3);
       for (let i = 0; i < 30; i++) G.emetti('scintilla', x, y, rnd(-500, 500), rnd(-500, 300), rnd(0.3, 0.7), 1.6, { col: '#fff1a0' });
       G.impatto(x, y, 'fulmine');
       if (temp) return 'saetta';
@@ -262,9 +263,10 @@
 
   // Frantumazione: diagramma di Voronoi attorno all'impatto, schegge che cadono
   let istantanea = null;
-  function frantuma(x, y) {
+  function frantuma(x, y, sorgente) {
     const W = G.W, H = G.H;
-    const snap = G.tela(W, H); snap.getContext('2d').drawImage(istantanea || G.canvas, 0, 0, W, H);
+    const snap = G.tela(W, H); snap.getContext('2d').drawImage(sorgente || istantanea || G.canvas, 0, 0, W, H);
+    G.scuoti(0.8);
     const semi = [];
     for (let i = 0; i < 16; i++) { const a = rnd(0, 6.28), r = Math.sqrt(Math.random()) * 190; semi.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r }); }
     for (let i = 0; i < 18; i++) semi.push({ x: rnd(0, W), y: rnd(0, H) });
@@ -507,7 +509,7 @@
         if (te.prossimo <= 0 && te.alfa > 0.5) {
           te.prossimo = rnd(2.2, 5);
           lampo(0.85, '225,235,255');
-          G.suona('tuono', { tono: 0.8 + Math.random() * 0.4 });
+          G.suona('tuono', { tono: 0.8 + Math.random() * 0.4 }); G.scuoti(0.25);
           S.fulmini.push({ x1: rnd(0.1, 0.9) * W, y1: -10, x2: rnd(0.1, 0.9) * W, y2: rnd(0.4, 0.75) * H, vita: 0.3, max: 0.3, prossimo: 0, f: null, scala: 1.7, rami: 4 });
           const f = F(); if (f) f.evento('tuono');
         }
@@ -626,6 +628,7 @@
       if (s.y > H + 400) S.schegge.splice(i, 1);
     }
     S.lampo.a = Math.max(0, S.lampo.a - dtReale * 3.5);
+    S.scossa = Math.max(0, (S.scossa || 0) - dtReale * 2.5);
 
     // suoni continui
     G.suonoContinuo('pioggia', !!S.temporale, S.temporale ? S.temporale.alfa : 0);
@@ -663,7 +666,7 @@
   }
   function esplodiFuoco(x, y, r) {
     G.impatto(x, y, 'fuoco');
-    G.suona('esplosione');
+    G.suona('esplosione'); G.scuoti(0.55);
     G.esplosione('fuoco', x, y, 110, 100, 520, 0.9, 26);
     for (let i = 0; i < 40; i++) G.emetti('scintilla', x, y, rnd(-700, 700), rnd(-700, 400), rnd(0.4, 1), 1.8);
     G.esplosione('fumo', x, y, 18, 30, 140, 2, 26);
@@ -878,9 +881,7 @@
     for (const p of S.proiettili) {
       if (p.t < 0) continue;
       if (p.tipo === 'palla') {
-        ctx.save(); ctx.globalCompositeOperation = 'lighter';
-        ctx.drawImage(SP.fuocoG, p.x - p.r * 1.3, p.y - p.r * 1.3, p.r * 2.6, p.r * 2.6);
-        ctx.restore();
+        G.disegnaPallaDiFuoco(ctx, p.x, p.y, p.r, 1);
       } else if (p.tipo === 'dardo') {
         const k = Math.min(1, p.t / p.d), s = 0.5 + k * 0.9;
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang); ctx.scale(s, s); disegnaScheggia(ctx); ctx.restore();

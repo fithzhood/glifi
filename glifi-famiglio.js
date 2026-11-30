@@ -46,6 +46,8 @@
         if (F.risucchio) { const a = F.risucchio.a; F.risucchio = null; F.vx = Math.cos(a) * 900; F.vy = Math.sin(a) * 900; F.rotola = true; F.barcolla = 2.5; }
         break;
       case 'tuono': if (!F.salto && !F.ghiacciato) salta(F.x, F.y, 35, 0.25); break;
+      // colpo sul vetro o vetro che si rompe: salto all'indietro e un attimo di spavento
+      case 'colpo': if (!F.ghiacciato) { salta(F.x + Math.sign(F.x - (d.x ?? F.x - 1) || 1) * 160, F.y - 10, 110, 0.5); F.spavento = 1.2; } break;
     }
   };
   function salta(x1, y1, h, d) {
@@ -120,9 +122,32 @@
     const dita = S.strumenti.find(s => s.tipo === 'dita');
     const dorme = G.ora - (G.ultimaMagia || 0) > G.C.FAMIGLIO_SONNO && mani.every(m => m.velocita < 300);
 
+    const X = S.extra || { aerei: [] };
+    F.spavento = Math.max(0, (F.spavento || 0) - dt);
     if (S.temporale) {
       if (vicina) { tx = vicina.centro.x; ty = vicina.centro.y + vicina.dim * 1.1; } else { tx = 90; ty = H - 50; }
       posa = 'basso'; F.tremo = 1;
+    } else if (X.carta && X.carta.pronta) {
+      // la carta si accartoccia: prima si spaventa, poi rincorre la pallina che cade
+      if (X.carta.fase === 'chiudi') { posa = 'basso'; F.tremo = 0.8; }
+      else { tx = X.carta.palla.x - 60; ty = Math.min(H - 50, X.carta.palla.y); k = 22; }
+    } else if (F.spavento > 0) {
+      posa = 'basso'; F.tremo = 0.6;
+    } else if (X.aerei.some(a => a.tipo === 'aereo')) {
+      const a = X.aerei.find(q => q.tipo === 'aereo'); tx = a.x - Math.cos(a.ang) * 70; ty = a.y + 30; k = 20;
+    } else if (X.gru && !X.gru.via) {
+      const gr = X.gru;
+      if (gr.posata > 1) { tx = gr.x + 70; ty = gr.y + 55; posa = 'seduto'; guarda = -1; } // seduta a guardarla
+      else { tx = gr.x - gr.verso * 80; ty = gr.y + 35; k = 16; if (Math.random() < dt * 0.8 && !F.salto) salta(gr.x, gr.y + 20, 70, 0.45); }
+    } else if (X.prisma && !X.prisma.via) {
+      // si siede accanto al prisma, nella luce
+      tx = X.prisma.x + 95; ty = X.prisma.y + 45; posa = 'seduto'; guarda = -1;
+      if (Math.random() < dt * 4) G.emetti('luce', F.x + rnd(-30, 30), F.y - rnd(10, 50), rnd(-20, 20), rnd(-40, -10), 0.7, rnd(4, 7));
+    } else if (S.strumenti.some(s => s.tipo === 'coriandoli')) {
+      // festa: saltelli vicino alla punta
+      if (vicina) { tx = vicina.punta.x + 90; ty = vicina.punta.y + 80; }
+      F.gioca = 0.3;
+      if (!F.salto && Math.random() < dt * 1.6) salta(F.x + rnd(-40, 40), F.y, 55, 0.4);
     } else if (S.carta && S.carta.fase === 'brucia') {
       tx = W / 2; ty = H / 2; posa = 'basso'; F.tremo = 0.6;
     } else if (S.evoc.falo) {
@@ -157,11 +182,13 @@
     } else if (dorme) {
       posa = 'dorme'; tx = F.x; ty = F.y;
     } else if (vicina) {
-      const fermo = vicina.aperta && vicina.velocita < 140;
+      const fermo = (vicina.aperta || vicina.bacchetta) && vicina.velocita < 140;
       if (fermo && !F.palmoDa) F.palmoDa = G.ora;
       if (!fermo) F.palmoDa = 0;
       if (F.palmoDa && G.ora - F.palmoDa > 1 && best < 360) {
-        tx = vicina.p[9].x; ty = vicina.p[9].y - 0.75 * U; posa = 'seduto'; k = 22;
+        if (vicina.bacchetta) { const lato = F.x < vicina.punta.x ? -1 : 1; tx = vicina.punta.x + lato * U * 2; ty = vicina.punta.y + U * 0.5; guarda = -lato; } // accanto alla punta, non sopra
+        else { tx = vicina.p[9].x; ty = vicina.p[9].y - 0.75 * U; }
+        posa = 'seduto'; k = 22;
       } else {
         const lato = F.x < vicina.centro.x ? -1 : 1;
         tx = vicina.centro.x + lato * vicina.dim * 1.7; ty = vicina.centro.y - vicina.dim * 0.1; guarda = -lato;
@@ -372,6 +399,11 @@
       return;
     }
     volpe(ctx, F.x, F.y, a);
+    const sp = G.scena.strumenti.find(s => s.tipo === 'specchio');
+    if (sp && sp.alfa > 0.1) {
+      // il riflesso allo specchio, che lo guarda
+      ctx.save(); ctx.translate(2 * sp.x, 0); ctx.scale(-1, 1); volpe(ctx, F.x, F.y, a * 0.75 * sp.alfa); ctx.restore();
+    }
     const ca = G.scena.strumenti.find(s => s.tipo === 'caleido');
     if (ca && ca.alfa > 0.1) {
       const cx = G.W / 2, cy = G.H / 2, w = Math.PI / 4;

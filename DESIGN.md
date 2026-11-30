@@ -17,6 +17,8 @@ Ogni magia si esaurisce da sola (durate in `G.C.DURATE`), tranne il famiglio. Ri
 - Lampo #fff1a0: fulmine
 - Salvia #b8e8c4: vento
 - Ottone #e3c27e: arcano, il famiglio, l'interfaccia
+- Cristallo #dfe8ff: vetro e prisma
+- Carta #f2e3c2: carta
 - Carbone #14110e: fondo dei pannelli (pieno, nessun vetro smerigliato). Il quasi nero qui è voluto:
   gli effetti sono luce, e su un fondo scuro si leggono; anche lo sfondo della modalità mouse è una stanza buia.
 - L'ombra sotto il nome della magia serve a leggerlo sopra il video, non è un bagliore decorativo.
@@ -31,7 +33,9 @@ sopra al video e sotto all'interfaccia, come se la webcam guardasse attraverso u
 
 ## Glossario
 glifo, gesto, magia, grimorio, famiglio. Gesti: Spingi, Alza, Pugno, Ruota.
-Glifi: Triangolo, Cerchio, Zigzag, Spirale, Infinito.
+Glifi: Triangolo, Cerchio, Zigzag, Spirale, Infinito, Stella (Cristallo), Quadrato (Carta).
+Si gioca solo con la bacchetta: le modalità mano e mouse sono state tolte.
+I proiettili (palla di fuoco, dardi, saetta, sasso, aeroplanino) prendono forma sulla punta per 0,7 s prima di partire.
 Bacchetta: penna o pennarello col cappuccio colorato (rosso di serie, C prende un altro colore).
 Il tratto si arma tenendo ferma la punta e si chiude fermandola. Con il glifo carico compaiono
 quattro settori attorno alla punta, coi nomi delle magie: destra (= Spingi), su (= Alza),

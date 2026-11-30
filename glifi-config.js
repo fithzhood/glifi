@@ -13,7 +13,7 @@ window.GLIFI = window.GLIFI || {};
     TRATTO_MIN_PX: 70,           // lato minimo del riquadro del glifo
     // punteggio minimo del riconoscitore, per glifo; lo zigzag vuole anche almeno 3 spigoli veri,
     // sennò ogni linea ondeggiante diventa un fulmine
-    SOGLIE_GLIFO: { cerchio: 0.78, triangolo: 0.77, zigzag: 0.78, spirale: 0.76, infinito: 0.74 },
+    SOGLIE_GLIFO: { cerchio: 0.78, triangolo: 0.77, zigzag: 0.78, spirale: 0.76, infinito: 0.74, stella: 0.62, quadrato: 0.76 },
     CARICA_DURATA: 5,            // s in cui il glifo aspetta il gesto
     CARICA_GRAZIA: 0.25,         // s dopo il glifo in cui i gesti non contano
     PUGNO_TENUTA: 0.12,
@@ -33,6 +33,7 @@ window.GLIFI = window.GLIFI || {};
     SETTORE_RAGGIO: 0.09,        // raggio della zona neutra attorno alla punta, in frazione del lato corto
     SETTORE_TENUTA: 0.12,        // s dentro un settore prima che parta la magia
     CARICA_DURATA_BACCHETTA: 7,  // s in cui il glifo aspetta la scelta del settore
+    CARICA_PROIETTILE: 0.7,      // s in cui un proiettile cresce sulla punta prima di partire
     // Colore della punta. Le labbra sono rosse ma meno sature di un cappuccio: la soglia di
     // saturazione è la leva principale per tenerle fuori.
     BACCHETTA_SAT_FATTORE: 0.8,  // saturazione minima = 80% di quella del cappuccio calibrato
@@ -49,6 +50,7 @@ window.GLIFI = window.GLIFI || {};
       glaciazione: 15,       // da quando lo schermo è tutto ghiacciato; poi si scioglie
       temporale: 22, nebbia: 30, eco: 9,
       ditaArdenti: 10, caleidoscopio: 12, vortice: 8, clessidra: 10,
+      prisma: 20, gru: 25, specchio: 10, coriandoli: 8, colpoSulVetro: 12,
       bruciatura: 7, dardiDiGhiaccio: 12,
     },          // s senza magie prima che il famiglio dorma
   };
@@ -59,6 +61,8 @@ window.GLIFI = window.GLIFI || {};
     fulmine: { nome: 'Fulmine', colore: '#fff1a0' },
     vento:   { nome: 'Vento',   colore: '#b8e8c4' },
     arcano:  { nome: 'Arcano',  colore: '#e3c27e' },
+    cristallo: { nome: 'Cristallo', colore: '#dfe8ff' },
+    carta:   { nome: 'Carta',   colore: '#f2e3c2' },
   };
 
   G.GLIFI = [
@@ -67,6 +71,8 @@ window.GLIFI = window.GLIFI || {};
     { id: 'zigzag',    nome: 'Zigzag',    elemento: 'fulmine' },
     { id: 'spirale',   nome: 'Spirale',   elemento: 'vento' },
     { id: 'infinito',  nome: 'Infinito',  elemento: 'arcano' },
+    { id: 'stella',    nome: 'Stella',    elemento: 'cristallo' },
+    { id: 'quadrato',  nome: 'Quadrato',  elemento: 'carta' },
   ];
 
   // Con la bacchetta la colonna della griglia si sceglie portando la punta in un settore
@@ -90,6 +96,8 @@ window.GLIFI = window.GLIFI || {};
     zigzag:    { spingi: 'saetta',         alza: 'sferaDiPlasma', pugno: 'temporale',     ruota: 'cordeElettriche' },
     spirale:   { spingi: 'raffica',        alza: 'foglie',       pugno: 'nebbia',         ruota: 'vortice' },
     infinito:  { spingi: 'eco',            alza: 'famiglio',     pugno: 'contromagia',    ruota: 'clessidra' },
+    stella:    { spingi: 'colpoSulVetro',  alza: 'prisma',       pugno: 'vetroInFrantumi', ruota: 'specchio' },
+    quadrato:  { spingi: 'aeroplanino',    alza: 'gru',          pugno: 'cartaAccartocciata', ruota: 'coriandoli' },
   };
 
   G.NOMI = {
@@ -99,6 +107,8 @@ window.GLIFI = window.GLIFI || {};
     saetta: 'Saetta', sferaDiPlasma: 'Sfera di plasma', temporale: 'Temporale', cordeElettriche: 'Corde elettriche',
     raffica: 'Raffica', foglie: 'Foglie', nebbia: 'Nebbia', vortice: 'Vortice',
     eco: 'Eco', famiglio: 'Famiglio', contromagia: 'Contromagia', clessidra: 'Clessidra',
+    colpoSulVetro: 'Colpo sul vetro', prisma: 'Prisma', vetroInFrantumi: 'Vetro in frantumi', specchio: 'Specchio',
+    aeroplanino: 'Aeroplanino', gru: 'Gru di carta', cartaAccartocciata: 'Carta accartocciata', coriandoli: 'Coriandoli',
     // combinazioni
     frantumi: 'Frantumi', disgelo: 'Disgelo', tornadoDiFuoco: 'Tornado di fuoco',
   };
