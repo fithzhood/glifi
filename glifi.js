@@ -224,6 +224,13 @@
         c.strokeStyle = 'rgba(227,194,126,0.5)'; c.lineWidth = 2;
         for (const ch of [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12], [9, 13, 14, 15, 16], [13, 17, 18, 19, 20], [0, 17]]) { c.beginPath(); ch.forEach((k, j) => j ? c.lineTo(m.p[k].x, m.p[k].y) : c.moveTo(m.p[k].x, m.p[k].y)); c.stroke(); }
       }
+      if (scheletro) {
+        c.save(); c.font = '13px system-ui, sans-serif'; c.fillStyle = '#e3c27e'; c.shadowColor = '#000'; c.shadowBlur = 4;
+        const righe = [m.slot + ' · ' + m.stato, 'pizzico ' + m.rapportoPizzico.toFixed(2) + (m.pizzicata ? ' sì' : ' no') + ' · piegate ' + m.piegate,
+          'punti ' + (m.tratto ? m.tratto.punti.length : 0) + ' · misura ' + Math.round(m.dim)];
+        righe.forEach((r, i) => c.fillText(r, m.centro.x + m.dim * 1.2, m.centro.y - 20 + i * 16));
+        c.restore();
+      }
       if (m.stato === 'disegna' && m.tratto) tratto(c, m.tratto.punti, '#fff3d6', 1);
       if (m.pizzicata || m.stato === 'disegna') {
         c.fillStyle = '#fff3d6'; c.beginPath(); c.arc(m.penna.x, m.penna.y, 6, 0, 6.283); c.fill();
@@ -242,6 +249,12 @@
         c.beginPath(); c.arc(x, y, 40, -Math.PI / 2, -Math.PI / 2 + Math.max(0, k) * 6.283); c.stroke();
         c.globalAlpha = 1;
       }
+    }
+    if (scheletro && G.ultimoEsito) {
+      const e = G.ultimoEsito;
+      c.font = '13px system-ui, sans-serif'; c.fillStyle = '#e3c27e';
+      c.fillText(e.breve ? 'Ultimo tratto: troppo corto (' + e.n + ' punti, ' + e.lato + ' px)'
+        : 'Ultimo tratto: ' + e.id + ' ' + e.punteggio.toFixed(2) + ' (soglia ' + G.C.SOGLIE_GLIFO[e.id].toFixed(2) + '), spigoli ' + e.angoli + ', ' + e.n + ' punti, ' + e.lato + ' px', 14, G.H - 56);
     }
     c.restore();
   }

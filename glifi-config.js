@@ -8,6 +8,7 @@ window.GLIFI = window.GLIFI || {};
     PIZZICO_SU: 0.52,
     PIZZICO_ATTESA_LIBERA: 0.06, // s di pizzico prima che parta il tratto
     PIZZICO_ATTESA_CARICA: 0.22, // con un glifo carico serve un pizzico più deciso
+    TRATTO_PAUSA: 0.15,          // s di pizzico perso tollerati durante un tratto
     TRATTO_MIN_PX: 70,           // lato minimo del riquadro del glifo
     // punteggio minimo del riconoscitore, per glifo; lo zigzag vuole anche almeno 3 spigoli veri,
     // sennò ogni linea ondeggiante diventa un fulmine

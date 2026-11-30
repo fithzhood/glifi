@@ -12,7 +12,7 @@
       slot, p: null, vista: 0, presente: false,
       dim: 100, centro: { x: 0, y: 0 }, penna: { x: 0, y: 0 }, punta: { x: 0, y: 0 }, puntaPrec: null,
       vel: { x: 0, y: 0 }, velocita: 0, angolo: 0, angoloTot: 0,
-      pizzicata: false, pizzicoDa: 0, pugno: false, pugnoDa: 0, aperta: false, apertaDa: 0, piegate: 0,
+      pizzicata: false, pizzicoDa: 0, lasciatoDa: 0, rapportoPizzico: 1, pugno: false, pugnoDa: 0, aperta: false, apertaDa: 0, piegate: 0,
       storia: [], stato: 'libera', tratto: null, carica: null, strumento: null,
     };
   }
@@ -65,17 +65,23 @@
     let piegate = 0;
     for (const [tip, pip] of DITA) if (d(tip, 0) < d(pip, 0) * 1.05) piegate++;
     m.piegate = piegate;
-    const ePugno = piegate >= 3;
+
+    // Pizzico: pollice e indice vicini con l'indice non chiuso nel palmo. Le altre dita possono
+    // stare come vogliono: molti pizzicano con medio, anulare e mignolo piegati.
+    const piz = d(4, 8) / m.dim;
+    const indiceChiuso = d(8, 0) < d(5, 0) * 1.05;
+    const ora = !indiceChiuso && (m.pizzicata ? piz < C.PIZZICO_SU : piz < C.PIZZICO_GIU);
+    if (ora && !m.pizzicata) m.pizzicoDa = t;
+    if (!ora && m.pizzicata) m.lasciatoDa = t;
+    m.pizzicata = ora;
+    m.rapportoPizzico = piz;
+
+    const ePugno = piegate >= 3 && !ora;
     if (ePugno && !m.pugno) m.pugnoDa = t;
     m.pugno = ePugno;
     const eAperta = piegate === 0;
     if (eAperta && !m.aperta) m.apertaDa = t;
     m.aperta = eAperta;
-
-    const piz = d(4, 8) / m.dim;
-    const ora = !ePugno && (m.pizzicata ? piz < C.PIZZICO_SU : piz < C.PIZZICO_GIU);
-    if (ora && !m.pizzicata) m.pizzicoDa = t;
-    m.pizzicata = ora;
 
     const ang = Math.atan2(p[17].y - p[5].y, p[17].x - p[5].x);
     if (m.tPrec) { let da = ang - m.angolo; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; m.angoloTot += da; }
@@ -97,7 +103,7 @@
       if (m.pizzicata) {
         const u = m.tratto.punti[m.tratto.punti.length - 1];
         if (Math.hypot(m.penna.x - u.x, m.penna.y - u.y) > 3) m.tratto.punti.push({ x: m.penna.x, y: m.penna.y, t });
-      } else chiudiTratto(m, t);
+      } else if (t - m.lasciatoDa > C.TRATTO_PAUSA) chiudiTratto(m, t); // un fotogramma di pizzico perso non chiude il glifo
       return;
     }
 
@@ -133,8 +139,9 @@
     m.tratto = null; m.stato = 'libera';
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const q of punti) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
-    if (punti.length < 10 || Math.max(x1 - x0, y1 - y0) < C.TRATTO_MIN_PX) return; // pizzico breve: nessun glifo
+    if (punti.length < 10 || Math.max(x1 - x0, y1 - y0) < C.TRATTO_MIN_PX) { G.ultimoEsito = { n: punti.length, lato: Math.round(Math.max(x1 - x0, y1 - y0) || 0), breve: true }; return; } // pizzico breve: nessun glifo
     const r = G.riconosci(punti);
+    G.ultimoEsito = { n: punti.length, lato: Math.round(Math.max(x1 - x0, y1 - y0)), id: r && r.id, punteggio: r && r.punteggio, angoli: r && r.angoli };
     const box = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, r: Math.max(x1 - x0, y1 - y0) / 2 };
     if (r && r.punteggio >= C.SOGLIE_GLIFO[r.id] && (r.id !== 'zigzag' || r.angoli >= 3)) {
       m.carica = { glifo: r.id, t0: t, punteggio: r.punteggio };
