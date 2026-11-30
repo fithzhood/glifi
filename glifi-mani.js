@@ -106,7 +106,7 @@
       // anche durante una breve perdita del pizzico la penna continua a scrivere: il glifo non si deforma
       if (m.pizzicata || t - m.lasciatoDa <= C.TRATTO_PAUSA) {
         const u = m.tratto.punti[m.tratto.punti.length - 1];
-        if (Math.hypot(m.penna.x - u.x, m.penna.y - u.y) > 3) m.tratto.punti.push({ x: m.penna.x, y: m.penna.y, t, perso: !m.pizzicata });
+        if (Math.hypot(m.penna.x - u.x, m.penna.y - u.y) > 3) m.tratto.punti.push({ x: m.penna.x, y: m.penna.y, t, perso: !m.pizzicata, piz: m.rapportoPizzico });
       } else {
         // togli la coda scritta dopo l'ultimo pizzico vero: è la mano che si apre
         const pt = m.tratto.punti; while (pt.length > 2 && pt[pt.length - 1].perso) pt.pop();
@@ -145,16 +145,36 @@
   function chiudiTratto(m, t) {
     const punti = m.tratto ? m.tratto.punti : [];
     m.tratto = null; m.stato = 'libera';
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    for (const q of punti) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
-    if (punti.length < 10 || Math.max(x1 - x0, y1 - y0) < C.TRATTO_MIN_PX) { G.ultimoEsito = { n: punti.length, lato: Math.round(Math.max(x1 - x0, y1 - y0) || 0), breve: true }; return; } // pizzico breve: nessun glifo
-    const r = G.riconosci(punti);
-    G.ultimoEsito = { n: punti.length, lato: Math.round(Math.max(x1 - x0, y1 - y0)), id: r && r.id, punteggio: r && r.punteggio, angoli: r && r.angoli };
-    const box = { x: (x0 + x1) / 2, y: (y0 + y1) / 2, r: Math.max(x1 - x0, y1 - y0) / 2 };
-    if (r && r.punteggio >= C.SOGLIE_GLIFO[r.id] && (r.id !== 'zigzag' || r.angoli >= 3)) {
+    const lato = p => { let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const q of p) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); } return { l: Math.max(x1 - x0, y1 - y0) || 0, x: (x0 + x1) / 2, y: (y0 + y1) / 2 }; };
+    const b = lato(punti);
+    if (punti.length < 10 || b.l < C.TRATTO_MIN_PX) { G.ultimoEsito = { n: punti.length, lato: Math.round(b.l), breve: true }; return; } // pizzico breve: nessun glifo
+
+    // Quando si apre la mano per fare il gesto, in coda al glifo finisce un pezzo di movimento.
+    // Si prova il tratto intero e alcune versioni con la coda tagliata, e vince la più convincente.
+    let fineVera = punti.length;
+    while (fineVera > 10 && (punti[fineVera - 1].piz ?? 0) > C.PIZZICO_GIU + 0.07) fineVera--;
+    // anche la testa può avere un pezzo in più: la mano che arriva al punto di partenza
+    const candidati = [punti];
+    for (const s0 of [0, 0.08, 0.16]) {
+      const da = Math.round(fineVera * s0);
+      for (const f of [0, 0.08, 0.16, 0.24, 0.32]) candidati.push(punti.slice(da, Math.round(fineVera * (1 - f))));
+    }
+    let best = null;
+    for (const c of candidati) {
+      if (c.length < 10 || lato(c).l < C.TRATTO_MIN_PX) continue;
+      const r = G.riconosci(c);
+      if (!r) continue;
+      const passa = r.punteggio >= C.SOGLIE_GLIFO[r.id] && (r.id !== 'zigzag' || r.angoli >= 3);
+      const margine = r.punteggio - C.SOGLIE_GLIFO[r.id] + c.length / punti.length * 0.02;
+      if (!best || (passa && !best.passa) || (passa === best.passa && margine > best.margine)) best = { r, c, passa, margine };
+    }
+    if (!best) { G.ultimoEsito = { n: punti.length, lato: Math.round(b.l), breve: true }; return; }
+    const r = best.r;
+    G.ultimoEsito = { n: best.c.length, di: punti.length, lato: Math.round(lato(best.c).l), id: r.id, punteggio: r.punteggio, angoli: r.angoli };
+    if (best.passa) {
       m.carica = { glifo: r.id, t0: t, punteggio: r.punteggio };
       m.stato = 'carica';
-      if (G.glifoRiuscito) G.glifoRiuscito(m, r.id, punti, box);
+      if (G.glifoRiuscito) G.glifoRiuscito(m, r.id, best.c, b);
     } else if (G.glifoFallito) G.glifoFallito(m, punti, r);
   }
 

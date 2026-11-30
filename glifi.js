@@ -254,7 +254,7 @@
       const e = G.ultimoEsito;
       c.font = '13px system-ui, sans-serif'; c.fillStyle = '#e3c27e';
       c.fillText(e.breve ? 'Ultimo tratto: troppo corto (' + e.n + ' punti, ' + e.lato + ' px)'
-        : 'Ultimo tratto: ' + e.id + ' ' + e.punteggio.toFixed(2) + ' (soglia ' + G.C.SOGLIE_GLIFO[e.id].toFixed(2) + '), spigoli ' + e.angoli + ', ' + e.n + ' punti, ' + e.lato + ' px', 14, G.H - 56);
+        : 'Ultimo tratto: ' + e.id + ' ' + e.punteggio.toFixed(2) + ' (soglia ' + G.C.SOGLIE_GLIFO[e.id].toFixed(2) + '), spigoli ' + e.angoli + ', ' + e.n + (e.di && e.di !== e.n ? ' di ' + e.di : '') + ' punti, ' + e.lato + ' px', 14, G.H - 56);
     }
     c.restore();
   }
