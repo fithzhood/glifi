@@ -74,7 +74,8 @@ body.grimorio-aperto #grimorio { display: block; }
 .icona { width: 2.4rem; height: 2.4rem; grid-row: span 2; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .gesto, .glifo { display: block; font-size: 1.1rem; }
 .forma { display: block; font-family: system-ui, "Segoe UI", sans-serif; font-size: .72rem; opacity: .6; font-weight: 400; }
-#btn-chiudi { margin-top: 1.2rem; }
+#btn-chiudi { margin-top: 1rem; }
+.crediti { margin: 1rem 0 0; font-size: .72rem; opacity: .45; }
 
 @media (prefers-reduced-motion: reduce) {
   #annuncio.vivo { animation: annuncio-fermo 1.6s linear forwards; }

@@ -24,6 +24,8 @@
     const f = MAGIE[id];
     if (!f) return;
     const nome = f(m) || id;
+    const sn = SUONO_MAGIA[nome];
+    if (sn) G.suona(sn[0], { tono: sn[1] || 1 });
     G.ultimaMagia = G.ora;
     if (G.annuncia) G.annuncia(nome);
     if (G.famiglio) G.famiglio.evento('magia', { id: nome });
@@ -36,6 +38,16 @@
     if (tipo === 'fuoco') { disgelo(); G.annuncia && G.annuncia('disgelo'); return true; }
     if (g.stato === 'ghiacciato' || g.p > 0.6) { frantuma(x, y); G.annuncia && G.annuncia('frantumi'); return true; }
     return false;
+  };
+
+  // suono al lancio: [nome, tono]
+  const SUONO_MAGIA = {
+    pallaDiFuoco: ['palla'], falo: ['fuoco'], cartaCheBrucia: ['fiammata'], ditaArdenti: ['fuoco2'],
+    nuvolaDiNeve: ['neve'], glaciazione: ['gelo'], caleidoscopio: ['caleido'],
+    saetta: ['saetta'], sferaDiPlasma: ['sfera'], temporale: ['tuono', 1.1], cordeElettriche: ['zap', 0.8],
+    raffica: ['raffica'], foglie: ['foglie'], nebbia: ['caleido', 0.7], vortice: ['raffica', 0.75],
+    eco: ['eco'], contromagia: ['contromagia'], clessidra: ['clessidra'],
+    frantumi: ['frantumi'], tornadoDiFuoco: ['fiammata', 0.8],
   };
 
   const MAGIE = {
@@ -246,7 +258,7 @@
     }
     ctx.save(); ctx.globalAlpha = 1 - g.fusione; ctx.drawImage(tmpGelo, 0, 0, G.W, G.H); ctx.restore();
   }
-  function disgelo() { if (S.gelo) { S.gelo.stato = 'scioglie'; const f = F(); if (f) f.evento('disgelo'); } }
+  function disgelo() { if (S.gelo) { S.gelo.stato = 'scioglie'; G.suona('disgelo'); const f = F(); if (f) f.evento('disgelo'); } }
 
   // Frantumazione: diagramma di Voronoi attorno all'impatto, schegge che cadono
   let istantanea = null;
@@ -271,6 +283,7 @@
         vx: (cx - x) / d * rnd(80, 420) * (1 + 200 / (d + 100)), vy: rnd(-280, 40), rot: 0, vr: rnd(-2.5, 2.5), ritardo: d / 2400 });
     }
     S.gelo = null;
+    G.suona('frantumi'); G.suona('frantumi2', { tono: 0.85 });
     lampo(0.5, '220,245,255');
     G.esplosione('brina', x, y, 60, 100, 700, 0.8, 10);
     const f = F(); if (f) f.evento('frantumi');
@@ -412,6 +425,7 @@
       while (fa.acc >= 1) { fa.acc--; G.emetti('fuoco', fa.x + rnd(-28, 28), fa.y - rnd(0, 12), rnd(-20, 20), rnd(-130, -40), rnd(0.6, 1.1), rnd(18, 30)); }
       if (Math.random() < dt * (fa.ravviva > 0 ? 12 : 2)) G.emetti('scintilla', fa.x + rnd(-20, 20), fa.y - 40, rnd(-80, 80), rnd(-400, -150), rnd(0.6, 1.2), 1.5);
       if (Math.random() < dt * 4) G.emetti('fumo', fa.x + rnd(-15, 15), fa.y - 150, rnd(-10, 10), -30, 3, 22);
+      if (Math.random() < dt * (fa.ravviva > 0 ? 3 : 1.1)) G.suona('fuoco2', { vol: 0.45, tono: 0.85 + Math.random() * 0.3 }); // scoppiettio
       for (let i = G.particelle.length - 1; i >= 0; i--) {
         const p = G.particelle[i];
         if (p.tipo === 'neve' && !p.attaccata && dist(p.x, p.y, fa.x, fa.y - 50) < 220) { G.particelle.splice(i, 1); if (Math.random() < 0.3) G.emetti('vapore', p.x, p.y, 0, -30, 1.2, 10); }
@@ -493,6 +507,7 @@
         if (te.prossimo <= 0 && te.alfa > 0.5) {
           te.prossimo = rnd(2.2, 5);
           lampo(0.85, '225,235,255');
+          G.suona('tuono', { tono: 0.8 + Math.random() * 0.4 });
           S.fulmini.push({ x1: rnd(0.1, 0.9) * W, y1: -10, x2: rnd(0.1, 0.9) * W, y2: rnd(0.4, 0.75) * H, vita: 0.3, max: 0.3, prossimo: 0, f: null, scala: 1.7, rami: 4 });
           const f = F(); if (f) f.evento('tuono');
         }
@@ -584,7 +599,8 @@
         p.x = lerp(p.x0, p.x1, k); p.y = lerp(p.y0, p.y1, k);
         if (k >= 1) {
           S.proiettili.splice(i, 1);
-          if (p.alFamiglio && fam && fam.attivo) { fam.evento('dardo'); continue; }
+          if (p.alFamiglio && fam && fam.attivo) { fam.evento('dardo'); G.suona('dardo', { tono: 1.4, vol: 0.6 }); continue; }
+          G.suona('dardo');
           if (G.impatto(p.x, p.y, 'ghiaccio')) continue;
           S.dardi.push({ x: p.x, y: p.y, ang: p.ang, crepe: crepe(), vita: D().dardiDiGhiaccio, max: D().dardiDiGhiaccio });
           G.esplosione('brina', p.x, p.y, 14, 60, 260, 0.5, 8);
@@ -610,6 +626,12 @@
       if (s.y > H + 400) S.schegge.splice(i, 1);
     }
     S.lampo.a = Math.max(0, S.lampo.a - dtReale * 3.5);
+
+    // suoni continui
+    G.suonoContinuo('pioggia', !!S.temporale, S.temporale ? S.temporale.alfa : 0);
+    const vo = S.strumenti.find(s => s.tipo === 'vortice');
+    G.suonoContinuo('vento', !!(S.nebbia || vo), vo ? 1.3 : S.nebbia ? S.nebbia.alfa * 0.8 : 0);
+    if (S.evoc.sfera && S.evoc.sfera.tocchi && S.evoc.sfera.tocchi.length && Math.random() < dtReale * 5) G.suona('zap', { vol: 0.45, tono: 1.2 });
   };
 
   function fineStrumento(s) {
@@ -641,6 +663,7 @@
   }
   function esplodiFuoco(x, y, r) {
     G.impatto(x, y, 'fuoco');
+    G.suona('esplosione');
     G.esplosione('fuoco', x, y, 110, 100, 520, 0.9, 26);
     for (let i = 0; i < 40; i++) G.emetti('scintilla', x, y, rnd(-700, 700), rnd(-700, 400), rnd(0.4, 1), 1.8);
     G.esplosione('fumo', x, y, 18, 30, 140, 2, 26);

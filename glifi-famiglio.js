@@ -2,7 +2,7 @@
 // Il famiglio: una volpe fatta di luce. Segue la mano, dorme, e reagisce alle magie.
 (function (G) {
   const { rnd, clamp, lerp } = G;
-  const U = 30; // unità di disegno in pixel
+  const U = 36; // unità di disegno in pixel
 
   const F = G.famiglio = {
     attivo: false, fase: '', alfa: 0, x: 0, y: 0, vx: 0, vy: 0, verso: 1, anim: 0, posa: 'piedi', rotazione: 0,
@@ -12,14 +12,15 @@
   };
 
   F.evoca = function (x, y) {
+    G.suona('spirito');
     Object.assign(F, { attivo: true, fase: 'appare', alfa: 0, x, y: y - 60, vx: 0, vy: 0, ghiacciato: false, caduta: false, salto: null, rotola: false, risucchio: null, stordito: 0 });
     for (let i = 0; i < 50; i++) { const a = rnd(0, 6.28), r = rnd(40, 120); G.emetti('luce', x + Math.cos(a) * r, y - 60 + Math.sin(a) * r, -Math.cos(a) * r * 2, -Math.sin(a) * r * 2, 0.5, rnd(6, 12)); }
   };
-  F.congeda = function () { if (F.attivo) F.fase = 'congedo'; };
+  F.congeda = function () { if (F.attivo && F.fase !== 'congedo') { F.fase = 'congedo'; G.suona('congedo'); } };
 
   F.naso = function () {
-    if (F.posa === 'dorme') return { x: F.x + F.verso * 0.9 * U, y: F.y };
-    return { x: F.x + F.verso * 1.75 * U, y: F.y - 0.42 * U };
+    if (F.posa === 'dorme') return { x: F.x + F.verso * 0.75 * U, y: F.y };
+    return { x: F.x + F.verso * 0.95 * U, y: F.y - 0.4 * U };
   };
 
   F.evento = function (nome, d = {}) {
@@ -33,9 +34,9 @@
         }
         break;
       case 'raffica':
-        if (dd < d.R && !F.ghiacciato) { const k = 1 - dd / d.R; F.vx = (F.x - d.x) / (dd || 1) * 900 * k + 200 * Math.sign(F.x - d.x || 1); F.vy = (F.y - d.y) / (dd || 1) * 500 * k; F.rotola = true; F.salto = null; }
+        if (dd < d.R && !F.ghiacciato) { const k = 1 - dd / d.R; F.vx = (F.x - d.x) / (dd || 1) * 900 * k + 200 * Math.sign(F.x - d.x || 1); F.vy = (F.y - d.y) / (dd || 1) * 500 * k; F.rotola = true; F.salto = null; G.suona('rimbalzo'); }
         break;
-      case 'saetta': F.elettrico = 3; break;
+      case 'saetta': F.elettrico = 3; G.suona('zap', { tono: 1.4 }); break;
       case 'dardo': F.preda = 2.2; break;
       case 'contromagia': F.tremola = 0.6; F.ghiacciato = false; F.risucchio = null; break;
       case 'congelato': F.ghiacciato = true; F.salto = null; F.rotola = false; break;
@@ -49,11 +50,18 @@
   };
   function salta(x1, y1, h, d) {
     F.salto = { x0: F.x, y0: F.y, x1: clamp(x1, 60, G.W - 60), y1: clamp(y1, 80, G.H - 50), h, d, t: 0 };
+    if (h > 40) G.suona('salto', { tono: 1.2 });
     F.verso = Math.sign(x1 - F.x) || F.verso;
   }
 
   F.aggiorna = function (dt) {
     if (!F.attivo) return;
+    // battito di ciglia, orecchie che fremono, schiacciata dopo un atterraggio
+    F.ciglia = (F.ciglia ?? 2) - dt;
+    if (F.ciglia < -0.13) F.ciglia = rnd(2, 5);
+    F.orecchio = (F.orecchio ?? 5) - dt;
+    if (F.orecchio < -0.25) F.orecchio = rnd(4, 9);
+    F.schiaccia = Math.max(0, (F.schiaccia || 0) - dt * 4);
     const S = G.scena, W = G.W, H = G.H;
     for (const k of ['codaFumo', 'elettrico', 'tremola', 'stordito', 'preda', 'scuote', 'barcolla', 'gioca']) F[k] = Math.max(0, F[k] - dt);
 
@@ -69,7 +77,7 @@
     if (F.ghiacciato) { if (!S.gelo) F.ghiacciato = false; else return; }
     if (F.caduta) {
       F.vy += 1800 * dt; F.y += F.vy * dt;
-      if (F.y >= H - 50) { F.y = H - 50; F.caduta = false; F.vy = 0; F.stordito = 2.5; }
+      if (F.y >= H - 50) { F.y = H - 50; F.caduta = false; F.vy = 0; F.stordito = 2.5; F.schiaccia = 1; G.suona('tonfo'); }
       return;
     }
 
@@ -168,101 +176,176 @@
     F.x += F.vx * dt; F.y += F.vy * dt;
     F.x = clamp(F.x, 40, W - 40); F.y = clamp(F.y, 60, H - 40);
     if (Math.abs(F.vx) > 50) F.verso = Math.sign(F.vx); else if (guarda) F.verso = guarda;
+    const inclTarget = vicina && v < 60 ? clamp((vicina.centro.y - F.y) / 400, -0.25, 0.25) : 0;
+    F.inclina = (F.inclina || 0) + (inclTarget - (F.inclina || 0)) * Math.min(1, dt * 4);
     F.velocita = v;
     if (posa === 'piedi' && v < 30 && !vicina) posa = 'piedi';
+    // sul palmo: contento, coi cuoricini
+    if (posa === 'seduto' && F.posa !== 'seduto') G.suona('contento');
+    if (posa === 'seduto' && Math.random() < dt * 1.6) G.emetti('cuore', F.x + F.verso * 0.6 * U + rnd(-12, 12), F.y - 1.6 * U, rnd(-15, 15), rnd(-50, -30), 1.4, rnd(5, 8));
     F.posa = posa;
     F.anim += dt * (v > 30 ? 4 + v / 35 : 0);
     if (v > 120 && Math.random() < 0.4) G.emetti('luce', F.x - F.verso * U * 1.2, F.y + rnd(-10, 10), rnd(-20, 20), rnd(-30, 10), 0.6, rnd(4, 8));
   };
 
-  // ---------- Disegno ----------
-  function corpo(ctx, posa, anim, mov) {
-    const gr = ctx.createLinearGradient(0, -1.4, 0, 0.8);
-    gr.addColorStop(0, '#fff6d2'); gr.addColorStop(1, '#ffb24c');
-    ctx.fillStyle = gr; ctx.strokeStyle = gr;
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  // ---------- Disegno: volpina di luce, testa grande e occhioni ----------
+  const PELO = ['#ffd27f', '#ff9f43'], CREMA = '#fff4dc', BORDO = '#c9692a', ROSA = '#ff9fb0', OCCHI = '#3b1d0a';
 
-    if (posa === 'dorme') {
-      ctx.beginPath(); ctx.ellipse(0, 0.25, 0.95, 0.55, 0, 0, 6.283); ctx.fill();
-      ctx.lineWidth = 0.42; ctx.beginPath(); ctx.ellipse(0.05, 0.3, 1.05, 0.62, 0, 0.3, 2.9); ctx.stroke();
-      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-0.92, 0.42, 0.2, 0, 6.283); ctx.fill();
-      ctx.fillStyle = gr;
-      ctx.save(); ctx.translate(0.55, -0.05); ctx.rotate(0.35); ctx.scale(0.75, 0.75); testa(ctx, true); ctx.restore();
-      return;
-    }
-    const sedere = posa === 'seduto', basso = posa === 'basso', salto = posa === 'salto';
-    // coda
-    ctx.save(); ctx.translate(-0.75, -0.1);
-    ctx.rotate((basso ? 0.7 : sedere ? 0.5 : 0) + Math.sin(anim * 0.6 + G.scena.t * 3) * 0.12);
-    ctx.beginPath(); ctx.moveTo(0, -0.15); ctx.quadraticCurveTo(-0.65, -1.0, -1.25, -0.65); ctx.quadraticCurveTo(-0.8, 0.25, 0, 0.12); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-1.12, -0.62, 0.17, 0, 6.283); ctx.fill(); ctx.fillStyle = gr;
-    ctx.restore();
-    // zampe
-    ctx.lineWidth = 0.17;
-    const zampe = [[-0.55, 0], [-0.35, Math.PI], [0.42, Math.PI], [0.6, 0]];
-    for (const [zx, of] of zampe) {
-      let ang = mov ? Math.sin(anim + of) * 0.55 : 0, L = 0.62;
-      if (salto) ang = zx < 0 ? 0.9 : -0.9;
-      if (sedere && zx < 0) { L = 0.3; ang = 1.2; }
-      if (basso) L = 0.4;
-      ctx.beginPath(); ctx.moveTo(zx, 0.2); ctx.lineTo(zx + Math.sin(ang) * L, 0.2 + Math.cos(ang) * L); ctx.stroke();
-    }
-    // corpo
-    ctx.save();
-    if (sedere) { ctx.translate(-0.4, 0.3); ctx.rotate(-0.45); ctx.translate(0.4, -0.3); }
-    if (basso) ctx.translate(0, 0.2);
-    ctx.beginPath(); ctx.ellipse(0, 0, 0.85, 0.42, 0, 0, 6.283); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(0.62, -0.2, 0.36, 0.32, 0, 0, 6.283); ctx.fill();
-    testa(ctx, false, basso);
+  function espressione() {
+    if (F.posa === 'dorme') return 'dorme';
+    if (F.stordito > 0) return 'stordito';
+    if (F.elettrico > 0 || F.preda > 0) return 'sorpreso';
+    if (F.posa === 'basso') return 'paura';
+    if (F.posa === 'seduto' || F.gioca > 0 || F.scuote > 0) return 'felice';
+    return F.ciglia < 0 ? 'ciglia' : 'normale';
+  }
+  function pelo(ctx) {
+    const g = ctx.createLinearGradient(0, -1.3, 0, 0.7);
+    g.addColorStop(0, PELO[0]); g.addColorStop(1, PELO[1]);
+    return g;
+  }
+  function forma(ctx, f, colore, bordo = true) {
+    ctx.beginPath(); f(); ctx.fillStyle = colore; ctx.fill();
+    if (bordo) { ctx.strokeStyle = BORDO; ctx.lineWidth = 0.05; ctx.stroke(); }
+  }
+  function coda(ctx, g, ang) {
+    ctx.save(); ctx.translate(-0.55, 0.05); ctx.rotate(ang);
+    // una nuvola di batuffoli, punta bianca
+    const b = [[-0.3, -0.12, 0.32], [-0.62, -0.36, 0.36], [-0.82, -0.72, 0.32]];
+    ctx.beginPath(); for (const [x, y, r] of b) { ctx.moveTo(x + r, y); ctx.arc(x, y, r, 0, 6.283); }
+    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = BORDO; ctx.lineWidth = 0.05; ctx.stroke();
+    ctx.fillStyle = g; for (const [x, y, r] of b) { ctx.beginPath(); ctx.arc(x, y, r - 0.04, 0, 6.283); ctx.fill(); }
+    forma(ctx, () => ctx.arc(-0.92, -0.98, 0.2, 0, 6.283), CREMA);
     ctx.restore();
   }
-  function testa(ctx, occhiChiusi, basso) {
-    ctx.save();
-    if (basso) { ctx.translate(0.1, 0.25); ctx.rotate(0.15); }
+  function zampa(ctx, x, y, ang, L) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    ctx.beginPath(); ctx.roundRect(-0.1, 0, 0.2, L, 0.1);
+    ctx.fillStyle = PELO[1]; ctx.fill(); ctx.strokeStyle = BORDO; ctx.lineWidth = 0.05; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, L - 0.02, 0.12, 0.07, 0, 0, 6.283); ctx.fillStyle = CREMA; ctx.fill();
+    ctx.restore();
+  }
+  function orecchio(ctx, x, y, ang, g) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+    forma(ctx, () => { ctx.moveTo(-0.22, 0.05); ctx.quadraticCurveTo(-0.12, -0.55, 0, -0.62); ctx.quadraticCurveTo(0.12, -0.55, 0.22, 0.05); ctx.closePath(); }, g);
+    forma(ctx, () => { ctx.moveTo(-0.11, 0); ctx.quadraticCurveTo(-0.06, -0.36, 0, -0.42); ctx.quadraticCurveTo(0.06, -0.36, 0.11, 0); ctx.closePath(); }, ROSA, false);
+    ctx.restore();
+  }
+  function occhio(ctx, x, y, s, esp) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    ctx.strokeStyle = OCCHI; ctx.fillStyle = OCCHI; ctx.lineWidth = 0.06; ctx.lineCap = 'round';
+    if (esp === 'felice') { ctx.beginPath(); ctx.arc(0, 0.05, 0.1, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+    else if (esp === 'dorme' || esp === 'ciglia') { ctx.beginPath(); ctx.arc(0, -0.03, 0.1, 0.25, Math.PI - 0.25); ctx.stroke(); }
+    else if (esp === 'stordito') {
+      ctx.beginPath(); for (let k = 0; k <= 20; k++) { const a = k / 20 * 9 + G.scena.t * 8, r = 0.012 + k * 0.006; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.stroke();
+    } else {
+      const grande = esp === 'paura' || esp === 'sorpreso';
+      ctx.beginPath(); ctx.ellipse(0, 0, grande ? 0.13 : 0.11, grande ? 0.17 : 0.15, 0, 0, 6.283); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(-0.035, -0.06, grande ? 0.035 : 0.05, 0, 6.283); ctx.fill();
+      ctx.beginPath(); ctx.arc(0.04, 0.05, 0.022, 0, 6.283); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function testa(ctx, g, esp, posa) {
+    const t = G.scena.t, fremito = F.orecchio < 0 ? Math.sin(t * 60) * 0.18 : 0;
+    const giu = posa === 'basso' ? 0.5 : 0; // con la paura le orecchie si abbassano
+    orecchio(ctx, -0.28, -0.42, -0.35 - giu, g);
+    orecchio(ctx, 0.26, -0.44, 0.3 + giu + fremito, g);
+    forma(ctx, () => ctx.arc(0, 0, 0.62, 0, 6.283), g);
+    // muso color crema e guance
+    forma(ctx, () => ctx.ellipse(0.2, 0.22, 0.36, 0.26, 0, 0, 6.283), CREMA, false);
+    ctx.globalAlpha *= 0.55; ctx.fillStyle = ROSA;
+    ctx.beginPath(); ctx.ellipse(-0.3, 0.16, 0.12, 0.07, 0, 0, 6.283); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0.5, 0.14, 0.1, 0.06, 0, 0, 6.283); ctx.fill();
+    ctx.globalAlpha /= 0.55;
+    occhio(ctx, -0.12, -0.05, 1, esp);
+    occhio(ctx, 0.3, -0.06, 0.88, esp);
+    // nasino e boccuccia
+    ctx.fillStyle = OCCHI; ctx.beginPath(); ctx.ellipse(0.42, 0.13, 0.06, 0.045, 0, 0, 6.283); ctx.fill();
+    ctx.strokeStyle = OCCHI; ctx.lineWidth = 0.04; ctx.lineCap = 'round';
     ctx.beginPath();
-    const pts = [[0.62, -0.62], [0.74, -0.95], basso ? [0.5, -1.15] : [0.82, -1.35], [0.98, -0.98], [1.08, -1.0], basso ? [0.85, -1.2] : [1.17, -1.38], [1.27, -0.9], [1.36, -0.62], [1.75, -0.42], [1.32, -0.22], [0.86, -0.14], [0.6, -0.3]];
-    pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#5a2a05'; ctx.strokeStyle = '#5a2a05'; ctx.lineWidth = 0.06;
-    if (occhiChiusi) { ctx.beginPath(); ctx.arc(1.18, -0.62, 0.08, 0.2, Math.PI - 0.2); ctx.stroke(); }
-    else { ctx.beginPath(); ctx.arc(1.2, -0.62, 0.065, 0, 6.283); ctx.fill(); }
-    ctx.beginPath(); ctx.arc(1.73, -0.42, 0.06, 0, 6.283); ctx.fill();
+    if (esp === 'sorpreso' || esp === 'paura') ctx.arc(0.36, 0.3, 0.05, 0, 6.283);
+    else { ctx.arc(0.33, 0.2, 0.07, 0.3, Math.PI - 0.3); ctx.moveTo(0.53, 0.22); ctx.arc(0.46, 0.2, 0.07, 0.3, Math.PI - 0.3); }
+    ctx.stroke();
+    if (esp === 'paura') { // gocciolina
+      ctx.fillStyle = '#bfe8ff'; ctx.beginPath(); ctx.moveTo(-0.55, -0.35); ctx.quadraticCurveTo(-0.45, -0.18, -0.55, -0.12); ctx.quadraticCurveTo(-0.65, -0.18, -0.55, -0.35); ctx.fill();
+    }
+  }
+
+  function corpo(ctx, posa, anim, mov) {
+    const g = pelo(ctx), esp = espressione(), t = G.scena.t;
+    ctx.lineJoin = 'round';
+    if (posa === 'dorme') {
+      // pallina acciambellata con la coda come coperta
+      forma(ctx, () => ctx.ellipse(0, 0.25, 0.85, 0.55, 0, 0, 6.283), g);
+      ctx.save(); ctx.translate(0.05, 0.25); ctx.rotate(0.15);
+      forma(ctx, () => ctx.ellipse(-0.1, 0.25, 0.75, 0.3, 0, 0, 6.283), g);
+      forma(ctx, () => ctx.arc(0.6, 0.2, 0.18, 0, 6.283), CREMA);
+      ctx.restore();
+      ctx.save(); ctx.translate(0.38, -0.12 + Math.sin(t * 2) * 0.02); ctx.rotate(0.25); ctx.scale(0.78, 0.78); testa(ctx, g, 'dorme', posa); ctx.restore();
+      return;
+    }
+    const seduto = posa === 'seduto', basso = posa === 'basso', salto = posa === 'salto';
+    const scod = Math.sin(t * (seduto ? 9 : 5) + anim * 0.3) * (seduto ? 0.25 : 0.14);
+    coda(ctx, g, (seduto ? 0.6 : basso ? 0.9 : 0.2) + scod);
+    // zampe: corte e tonde
+    const L = basso ? 0.22 : 0.32;
+    for (const [zx, of] of [[-0.42, 0], [-0.22, Math.PI], [0.22, Math.PI], [0.42, 0]]) {
+      let a = mov ? Math.sin(anim + of) * 0.5 : 0;
+      if (salto) a = zx < 0 ? 0.7 : -0.7;
+      if (seduto && zx < 0) continue;
+      zampa(ctx, zx, seduto ? 0.42 : 0.38, a, seduto ? 0.26 : L);
+    }
+    // corpo a fagiolo e pettorina
+    forma(ctx, () => ctx.ellipse(0, seduto ? 0.2 : 0.12, seduto ? 0.55 : 0.68, seduto ? 0.5 : 0.42, 0, 0, 6.283), g);
+    forma(ctx, () => ctx.ellipse(0.3, 0.12, 0.26, 0.28, 0, 0, 6.283), CREMA, false);
+    // testa grande, un po' inclinata verso la mano
+    ctx.save();
+    ctx.translate(0.48, (seduto ? -0.5 : -0.52) + (basso ? 0.28 : 0) + (mov ? -Math.abs(Math.sin(anim)) * 0.06 : Math.sin(t * 2) * 0.02));
+    ctx.rotate((F.inclina || 0) + (esp === 'felice' ? Math.sin(t * 3) * 0.08 : 0));
+    testa(ctx, g, esp, posa);
     ctx.restore();
   }
 
   function volpe(ctx, x, y, a) {
     const SP = G.sprites();
     ctx.save();
-    ctx.globalAlpha = a * 0.45; ctx.globalCompositeOperation = 'lighter';
-    const r = U * 2.8; ctx.drawImage(SP.luce, x - r, y - r, r * 2, r * 2);
+    ctx.globalAlpha = a * 0.4; ctx.globalCompositeOperation = 'lighter';
+    const r = U * 2.6; ctx.drawImage(SP.luce, x - r, y - r - U * 0.3, r * 2, r * 2);
     ctx.restore();
     ctx.save();
-    ctx.translate(x + (F.tremo ? rnd(-1.5, 1.5) * F.tremo : 0) + (F.scuote > 0 ? Math.sin(G.scena.t * 60) * 4 : 0), y + (F.posa === 'piedi' && F.velocita < 30 ? Math.sin(G.scena.t * 2) * 2 : 0));
-    ctx.scale(U, U);
+    const sq = F.schiaccia || 0;
+    ctx.translate(x + (F.tremo ? rnd(-1.5, 1.5) * F.tremo : 0) + (F.scuote > 0 ? Math.sin(G.scena.t * 60) * 4 : 0), y + U * 0.6);
+    ctx.scale(U * (1 + sq * 0.25), U * (1 - sq * 0.2));
+    ctx.translate(0, -0.6);
     if (F.verso < 0) ctx.scale(-1, 1);
     ctx.rotate(F.rotazione * F.verso);
-    ctx.globalAlpha = a * 0.95;
-    ctx.shadowColor = 'rgba(255,180,80,0.9)'; ctx.shadowBlur = 16;
+    ctx.globalAlpha = a;
+    ctx.shadowColor = 'rgba(255,190,90,0.8)'; ctx.shadowBlur = 14;
     corpo(ctx, F.posa, F.anim, F.velocita > 30);
     ctx.shadowBlur = 0;
-    if (F.preda > 0) { ctx.save(); ctx.translate(1.75, -0.38); ctx.rotate(1.2); ctx.fillStyle = '#d6f3ff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.04; ctx.beginPath(); ctx.moveTo(0, -0.5); ctx.lineTo(0.18, 0); ctx.lineTo(0, 0.3); ctx.lineTo(-0.18, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    const tx = 0.48 + 0.42, ty = -0.52 + 0.2; // davanti al muso
+    if (F.preda > 0) { ctx.save(); ctx.translate(tx + 0.1, ty); ctx.rotate(1.2); ctx.fillStyle = '#d6f3ff'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 0.04; ctx.beginPath(); ctx.moveTo(0, -0.45); ctx.lineTo(0.16, 0); ctx.lineTo(0, 0.28); ctx.lineTo(-0.16, 0); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); }
     if (F.elettrico > 0) {
       ctx.strokeStyle = '#fff1a0'; ctx.lineWidth = 0.06; ctx.globalAlpha = a * Math.min(1, F.elettrico);
       ctx.beginPath();
-      for (let i = 0; i < 16; i++) { const t = i / 16 * 6.283, bx = Math.cos(t) * 0.9, by = Math.sin(t) * 0.48, l = rnd(0.15, 0.4); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(t) * l, by + Math.sin(t) * l); }
-      ctx.stroke();
+      for (let i = 0; i < 18; i++) { const t = i / 18 * 6.283, bx = Math.cos(t) * 0.95 + 0.2, by = Math.sin(t) * 0.8 - 0.2, l = rnd(0.12, 0.3); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(t) * l, by + Math.sin(t) * l); }
+      ctx.stroke(); ctx.globalAlpha = a;
     }
     if (G.scena.eco && F.posa !== 'dorme') {
       ctx.strokeStyle = '#e3c27e'; ctx.lineWidth = 0.06; ctx.globalAlpha = a * (0.5 + 0.5 * Math.sin(G.scena.t * 12));
-      for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(1.95, -0.7 + i * 0.25); ctx.lineTo(2.1, -0.62 + i * 0.25); ctx.lineTo(2.25, -0.72 + i * 0.25); ctx.stroke(); }
+      for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(1.25, -0.75 + i * 0.22); ctx.lineTo(1.4, -0.68 + i * 0.22); ctx.lineTo(1.55, -0.78 + i * 0.22); ctx.stroke(); }
+      ctx.globalAlpha = a;
     }
     if (F.stordito > 0) {
-      ctx.fillStyle = '#fff1a0'; ctx.globalAlpha = a;
-      for (let i = 0; i < 3; i++) { const t = G.scena.t * 4 + i * 2.094, sx = 0.9 + Math.cos(t) * 0.6, sy = -1.45 + Math.sin(t) * 0.18; stella(ctx, sx, sy, 0.16); }
+      ctx.fillStyle = '#fff1a0';
+      for (let i = 0; i < 3; i++) { const t = G.scena.t * 4 + i * 2.094; stella(ctx, 0.48 + Math.cos(t) * 0.55, -1.35 + Math.sin(t) * 0.15, 0.15); }
     }
     if (F.ghiacciato) {
-      ctx.globalAlpha = a; ctx.fillStyle = 'rgba(190,235,255,0.45)'; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.05;
-      ctx.beginPath(); ctx.roundRect(-2.2, -1.65, 4.2, 2.65, 0.25); ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-1.9, -1.3); ctx.lineTo(-1.2, -1.45); ctx.moveTo(1.2, 0.7); ctx.lineTo(1.7, 0.4); ctx.stroke();
+      ctx.fillStyle = 'rgba(190,235,255,0.45)'; ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 0.05;
+      ctx.beginPath(); ctx.roundRect(-1.55, -1.6, 2.85, 2.35, 0.25); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-1.3, -1.3); ctx.lineTo(-0.7, -1.45); ctx.moveTo(0.8, 0.5); ctx.lineTo(1.15, 0.25); ctx.stroke();
     }
     ctx.restore();
     if (F.posa === 'dorme') {
@@ -284,8 +367,8 @@
     if (nb > 0.45) {
       // nella nebbia si vedono solo gli occhi
       ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = '#fff1a0'; ctx.globalAlpha = a;
-      const ex = F.x + F.verso * 1.2 * U, ey = F.y - 0.62 * U;
-      ctx.beginPath(); ctx.arc(ex, ey, 3.5, 0, 6.283); ctx.arc(ex - F.verso * 9, ey + 1, 3.5, 0, 6.283); ctx.fill(); ctx.restore();
+      const ex = F.x + F.verso * 0.7 * U, ey = F.y - 0.55 * U;
+      ctx.beginPath(); ctx.ellipse(ex, ey, 3.5, 5, 0, 0, 6.283); ctx.ellipse(ex - F.verso * 12, ey, 3.5, 5, 0, 0, 6.283); ctx.fill(); ctx.restore();
       return;
     }
     volpe(ctx, F.x, F.y, a);

@@ -47,8 +47,9 @@ Titolo (insegna il primo glifo), caricamento modello, permesso negato, webcam as
 modello non scaricato, partita, grimorio aperto.
 
 ## Default
-Audio spento (`localStorage glifi-audio === 'on'`). Suonano solo le corde: gli altri effetti
-sonori arriveranno dalla libreria `assets/10-audio`.
+Audio spento (`localStorage glifi-audio === 'on'`). Effetti in `suoni/`: Ninja Adventure (retrò,
+8 bit) per fuoco, acqua, vento, magie e famiglio; Kenney per vetro e scariche. Corde sintetizzate.
+Mai voci né versi di animali: il famiglio si esprime con salti, cuoricini e suoni di magia.
 
 ## Presentazione
 Nessun HUD fisso: la mano è l'interfaccia. Il glifo carico galleggia sopra la mano con un

@@ -95,6 +95,7 @@
     document.body.classList.add('in-gioco');
     document.body.classList.toggle('modo-mouse', m === 'mouse');
     document.body.classList.toggle('modo-bacchetta', m === 'bacchetta');
+    G.prepareAudio();
     costruisciGrimorio();
     G.ultimaMagia = G.ora;
   }
@@ -165,17 +166,21 @@
   };
 
   // ---------- Glifi: riuscito, fallito, spento ----------
+  const TONO_ELEMENTO = { fuoco: 0.9, gelo: 1.25, fulmine: 1.1, vento: 1, arcano: 0.8 };
   G.glifoRiuscito = function (m, id, punti) {
     const el = G.GLIFI.find(g => g.id === id).elemento;
+    G.suona('glifo', { tono: TONO_ELEMENTO[el] });
     tracce.push({ punti, colore: G.ELEMENTI[el].colore, t: 0, d: 0.6 });
     const tipo = ELEM_PART[el];
     for (let i = 0; i < punti.length; i += 2) G.emetti(tipo, punti[i].x, punti[i].y, G.rnd(-40, 40), G.rnd(-60, 10), G.rnd(0.3, 0.7), G.rnd(8, 14));
   };
   G.glifoFallito = function (m, punti) {
+    G.suona('fumo');
     tracce.push({ punti, colore: '#8a817a', t: 0, d: 0.4 });
     for (let i = 0; i < punti.length; i += 3) G.emetti('fumo', punti[i].x, punti[i].y, G.rnd(-15, 15), G.rnd(-40, -10), G.rnd(0.8, 1.4), G.rnd(8, 14));
   };
   G.caricaSpenta = function (m) {
+    G.suona('fumo', { vol: 0.5, tono: 0.8 });
     const x = m.centro.x, y = m.centro.y - m.dim * 1.9;
     for (let i = 0; i < 12; i++) G.emetti('fumo', x + G.rnd(-15, 15), y + G.rnd(-15, 15), G.rnd(-20, 20), G.rnd(-40, -10), 1, 10);
   };

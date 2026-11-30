@@ -204,7 +204,7 @@
       // il settore in cui la punta si trova già all'inizio non conta finché non ne esce
       if (s !== c.bloccato) c.bloccato = null;
       if (s && s !== c.bloccato) {
-        if (s !== c.settore) { c.settore = s; c.settoreDa = t; }
+        if (s !== c.settore) { c.settore = s; c.settoreDa = t; G.suona('settore'); }
         else if (t - c.settoreDa >= C.SETTORE_TENUTA) lancia(m, G.SETTORI[s]);
       } else c.settore = null;
       return;
@@ -214,7 +214,7 @@
     if (m.strumento && m.strumento.tipo === 'dita') { m.armata = false; m.fermoDa = 0; return; }
     if (m.velocita < VF) {
       if (!m.fermoDa) m.fermoDa = t;
-      if (t - m.fermoDa >= C.BACCHETTA_ATTESA) m.armata = true;
+      if (t - m.fermoDa >= C.BACCHETTA_ATTESA && !m.armata) { m.armata = true; G.suona('armata'); }
     } else if (m.armata && m.velocita > VF * 2.2) {
       m.stato = 'disegna'; m.armata = false; m.fermoDa = 0;
       const prima = (m.scia || []).filter(q => t - q.t <= 0.12).map(q => ({ x: q.x, y: q.y, t: q.t }));

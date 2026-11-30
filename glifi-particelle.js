@@ -67,6 +67,7 @@
         case 'vapore': p.vy -= 50 * dt; p.vx *= k(0.96); break;
         case 'cenere': p.vy += 35 * dt; p.vx += Math.sin(p.fase + p.vita * 3) * 30 * dt; p.vx *= k(0.98); p.vy *= k(0.985); p.rot += dt * 3; break;
         case 'goccia': p.vy += 260 * dt; break;
+        case 'cuore': p.vx *= k(0.95); p.vy *= k(0.985); p.rot = Math.sin(p.fase + p.vita * 4) * 0.3; break;
         case 'neve':
           if (p.posata) { p.vx = 0; p.vy = 0; break; }
           p.vy += (75 - p.vy) * Math.min(1, dt * 1.5);
@@ -100,6 +101,12 @@
       } else if (p.tipo === 'goccia') {
         ctx.globalAlpha = Math.min(1, f * 2) * 0.7; ctx.strokeStyle = '#cfeeff'; ctx.lineWidth = p.r;
         ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x, p.y - Math.min(30, p.vy * 0.05)); ctx.stroke();
+      } else if (p.tipo === 'cuore') {
+        ctx.globalAlpha = Math.min(1, f * 2); ctx.fillStyle = '#ff8fab';
+        const r = p.r * (0.7 + 0.3 * f);
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.beginPath();
+        ctx.moveTo(0, r * 0.9); ctx.bezierCurveTo(-r * 1.4, -r * 0.1, -r * 0.6, -r * 1.2, 0, -r * 0.4);
+        ctx.bezierCurveTo(r * 0.6, -r * 1.2, r * 1.4, -r * 0.1, 0, r * 0.9); ctx.fill(); ctx.restore();
       } else if (p.tipo === 'polvere') {
         ctx.globalAlpha = f * 0.8; ctx.fillStyle = '#d9f2df';
         ctx.fillRect(p.x, p.y, p.r, p.r);
