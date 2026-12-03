@@ -102,6 +102,12 @@
       const v = [{ x: -1, y: -alta }, { x: 1, y: -alta }, { x: -1, y: alta }, { x: 1, y: alta }];
       return interpola(inverti ? v.reverse() : v, 24);
     },
+    // cuore in un tratto: dall'incavo in alto, lobo sinistro, punta, lobo destro, di nuovo all'incavo
+    cuore(verso = 1) {
+      const p = [];
+      for (let i = 0; i <= 96; i++) { const t = Math.PI + verso * i / 96 * 2 * Math.PI; const x = 16 * Math.pow(Math.sin(t), 3), y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)); p.push({ x: x / 17, y: y / 17 }); }
+      return p;
+    },
     // quadrato chiuso, partendo da un angolo qualunque
     quadrato(verso = 1, inizio = 0) {
       const v0 = [{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }];
@@ -134,6 +140,7 @@
   for (const v of [1, -1]) for (let k = 0; k < 5; k++) aggiungi('stella', FORME.stella(v, k));
   for (const v of [1, -1]) for (let k = 0; k < 4; k++) aggiungi('quadrato', FORME.quadrato(v, k));
   for (const inv of [false, true]) for (const al of [0.6, 0.9, 1.2]) aggiungi('zeta', FORME.zeta(inv, al));
+  for (const v of [1, -1]) aggiungi('cuore', FORME.cuore(v));
 
   G.riconosci = function (punti) {
     if (!punti || punti.length < 10) return null;
@@ -154,6 +161,11 @@
       if (v <= 3) scegli('triangolo');
       else if (v === 4) scegli('quadrato');
       else if (v >= 6) scegli('cerchio');
+    } else if (ris.id === 'cuore') {
+      // il cuore ha i lobi tondi e almeno una punta: un involucro con 3 o 4 vertici è un poligono,
+      // un tratto senza spigoli è un cerchio
+      const v = verticiInvolucro(punti);
+      if (v <= 3) scegli('triangolo'); else if (v === 4 && sc('quadrato') > sc('cuore') - 0.04) scegli('quadrato'); else if (ris.angoli === 0) scegli('cerchio');
     } else if (ris.id === 'zeta' && incroci(punti) >= 1) {
       scegli('infinito'); // la zeta non si incrocia mai, l'infinito sì
     } else if (ris.id === 'zeta' && ris.angoli >= 4) {
@@ -219,7 +231,7 @@
   G.formaGlifo = function (id) {
     const p = { cerchio: FORME.cerchio(1), triangolo: FORME.triangolo(1), zigzag: FORME.zigzag(4).map(q => ({ x: q.x * 2 - 1, y: q.y * 1.6 - 0.45 })),
       spirale: FORME.spirale(2.25), infinito: FORME.infinito().map(q => ({ x: q.x, y: q.y * 1.5 })),
-      stella: FORME.stella(), zeta: FORME.zeta(), quadrato: FORME.quadrato().map(q => ({ x: q.x * 0.85, y: q.y * 0.85 })) }[id];
+      stella: FORME.stella(), zeta: FORME.zeta(), cuore: FORME.cuore(), quadrato: FORME.quadrato().map(q => ({ x: q.x * 0.85, y: q.y * 0.85 })) }[id];
     return p;
   };
   G._FORME = FORME;

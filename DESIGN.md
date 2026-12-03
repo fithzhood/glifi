@@ -20,6 +20,7 @@ Ogni magia si esaurisce da sola (durate in `G.C.DURATE`), tranne il famiglio. Ri
 - Cristallo #dfe8ff: vetro e prisma
 - Carta #f2e3c2: carta
 - Visione #ffb3c7: filtri e spada
+- Famigli #ffa38a: il glifo dei famigli
 Vetro in frantumi e carta accartocciata lasciano lo schermo nero per `DURATE.buio` secondi, poi l'immagine torna: le schegge rientrano al loro posto, la carta risale e si riapre.
 - Carbone #14110e: fondo dei pannelli (pieno, nessun vetro smerigliato). Il quasi nero qui è voluto:
   gli effetti sono luce, e su un fondo scuro si leggono; anche lo sfondo della modalità mouse è una stanza buia.
@@ -35,7 +36,8 @@ sopra al video e sotto all'interfaccia, come se la webcam guardasse attraverso u
 
 ## Glossario
 glifo, gesto, magia, grimorio, famiglio. Gesti: Spingi, Alza, Pugno, Ruota.
-Glifi: Triangolo, Cerchio, Zigzag, Spirale, Infinito, Stella (Cristallo), Quadrato (Carta), Zeta (Visione: filtri dell'immagine e spada).
+Glifi: Triangolo, Cerchio, Zigzag, Spirale, Infinito, Stella (Cristallo), Quadrato (Carta), Zeta (Visione: filtri dell'immagine e spada), Cuore (Famigli: volpe, gufo, pipistrello, draghetto).
+I famigli possono stare a schermo insieme; quando ne arriva uno nuovo si saluta o si azzuffa per gioco col più vicino.
 Si gioca solo con la bacchetta: le modalità mano e mouse sono state tolte.
 I proiettili (palla di fuoco, dardi, saetta, sasso, aeroplanino) prendono forma sulla punta per 0,7 s prima di partire.
 Bacchetta: penna o pennarello col cappuccio colorato (rosso di serie, C prende un altro colore).

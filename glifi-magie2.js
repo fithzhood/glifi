@@ -509,6 +509,60 @@
     }
   }
 
+  // ================= Famigli (cuore) e bolle di sapone =================
+  for (const sp of ['volpe', 'gufo', 'pipistrello', 'draghetto']) M[sp] = m => { G.famiglio.alterna(sp, m.punta.x, m.punta.y); };
+
+  M.bolle = function (m) {
+    if (X.bolle && !X.bolle.via) { X.bolle.via = true; return; }
+    X.bolle = { lista: [], t: 0, via: false, acc: 3, x: m.punta.x, y: m.punta.y };
+    G.suona('fumo', { tono: 1.4 });
+  };
+  G.scoppiaBolla = function (b) {
+    const L = X.bolle && X.bolle.lista, i = L ? L.indexOf(b) : -1;
+    if (i < 0) return;
+    L.splice(i, 1);
+    G.suona('fumo', { tono: 1.5 + Math.random() * 0.6, vol: 0.7 });
+    for (let k = 0; k < 10; k++) { const a = k / 10 * 6.283; G.emetti('brina', b.x + Math.cos(a) * b.r, b.y + Math.sin(a) * b.r, Math.cos(a) * 120, Math.sin(a) * 120, 0.35, 5); }
+  };
+  function aggiornaBolle(dt) {
+    const bo = X.bolle; if (!bo) return;
+    bo.t += dt;
+    if (bo.t > D().bolle) bo.via = true;
+    const m = [...G.mani.values()].find(q => q.presente);
+    if (m) { bo.x = m.punta.x; bo.y = m.punta.y; }
+    if (!bo.via) {
+      bo.acc += dt * 2.4;
+      while (bo.acc >= 1) { bo.acc--; bo.lista.push({ x: bo.x + rnd(-20, 20), y: bo.y + rnd(-20, 10), r: rnd(14, 34), vx: rnd(-35, 35), vy: rnd(-75, -35), fase: rnd(0, 6.28), vita: rnd(7, 11), tinta: rnd(0, 360), nascita: S.t }); }
+    }
+    for (const b of bo.lista.slice()) {
+      b.x += (b.vx + Math.sin(S.t * 2 + b.fase) * 25) * dt; b.y += b.vy * dt; b.vita -= dt;
+      if (b.vita <= 0 || b.y < -60) { G.scoppiaBolla(b); continue; }
+      // la punta le fa scoppiare, ma non appena escono dalla bacchetta
+      if (m && S.t - b.nascita > 0.6 && Math.hypot(m.punta.x - b.x, m.punta.y - b.y) < b.r + 10) G.scoppiaBolla(b);
+    }
+    if (bo.via && !bo.lista.length) X.bolle = null;
+  }
+  function disegnaBolle(ctx) {
+    const bo = X.bolle; if (!bo) return;
+    for (const b of bo.lista) {
+      const cresci = Math.min(1, (S.t - b.nascita) / 0.3), r = b.r * cresci;
+      if (r < 1) continue;
+      ctx.save();
+      const g = ctx.createRadialGradient(b.x, b.y, r * 0.5, b.x, b.y, r);
+      g.addColorStop(0, 'rgba(255,255,255,0.02)'); g.addColorStop(1, 'rgba(255,255,255,0.18)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 6.283); ctx.fill();
+      // bordo iridescente che gira piano
+      const h = b.tinta + S.t * 60, a = S.t * 0.8 + b.fase;
+      const iri = ctx.createLinearGradient(b.x + Math.cos(a) * r, b.y + Math.sin(a) * r, b.x - Math.cos(a) * r, b.y - Math.sin(a) * r);
+      iri.addColorStop(0, `hsla(${h},90%,75%,0.75)`); iri.addColorStop(0.5, `hsla(${h + 120},90%,75%,0.6)`); iri.addColorStop(1, `hsla(${h + 240},90%,75%,0.75)`);
+      ctx.strokeStyle = iri; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(b.x, b.y, r * 0.72, -2.6, -1.9); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(b.x + r * 0.35, b.y + r * 0.4, r * 0.08, 0, 6.283); ctx.fill();
+      ctx.restore();
+    }
+  }
+
   // ================= Aggiornamento =================
   const aggiornaBase = G.aggiornaScena;
   G.aggiornaScena = function (dt, dtR) {
@@ -548,6 +602,7 @@
     }
 
     aggiornaSpada(dt);
+    aggiornaBolle(dt);
     // vetro rotto: cade, schermo nero, poi le schegge tornano
     const vr = X.vetro;
     if (vr) {
@@ -680,6 +735,7 @@
     disegnaMondoOrig(ctx, c => {
       if (pr) disegnaPrisma(ctx, pr);
       if (X.gru) disegnaGru(ctx, X.gru);
+      disegnaBolle(ctx);
       for (const a of X.aerei) {
         if (a.tipo === 'sasso') { const k = Math.min(1, a.t / a.d); ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(a.rot); ctx.scale(1.2 + k * 2.5, 1.2 + k * 2.5); sasso(ctx); ctx.restore(); }
         else {
@@ -741,7 +797,7 @@
   const contromagiaOrig = M.contromagia;
   M.contromagia = function (m) {
     X.cariche = []; X.crepe = []; X.prisma = null; X.gru = null; X.carta = null; X.rompi = null; X.aerei = []; X.goccioline = [];
-    X.vetro = null; X.filtri = {}; X.tagli = []; X.fendente = null;
+    X.vetro = null; X.filtri = {}; X.tagli = []; X.fendente = null; X.bolle = null;
     return contromagiaOrig(m);
   };
 })(window.GLIFI);
