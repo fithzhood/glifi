@@ -36,7 +36,7 @@ sopra al video e sotto all'interfaccia, come se la webcam guardasse attraverso u
 
 ## Glossario
 glifo, gesto, magia, grimorio, famiglio. Gesti: Spingi, Alza, Pugno, Ruota.
-Glifi: Triangolo, Cerchio, Zigzag, Spirale, Infinito, Stella (Cristallo), Quadrato (Carta), Zeta (Visione: filtri dell'immagine e spada), Cuore (Famigli: volpe, gufo, pipistrello, draghetto).
+Glifi: Triangolo, Cerchio, Zigzag, Spirale, Infinito, Stella (Cristallo), Quadrato (Carta), Zeta (Visione: filtri dell'immagine e spada), Clessidra (Famigli: volpe, gufo, pipistrello, draghetto; il cuore si confondeva con la W).
 I famigli possono stare a schermo insieme; quando ne arriva uno nuovo si saluta o si azzuffa per gioco col più vicino.
 Si gioca solo con la bacchetta: le modalità mano e mouse sono state tolte.
 I proiettili (palla di fuoco, dardi, saetta, sasso, aeroplanino) prendono forma sulla punta per 0,7 s prima di partire.

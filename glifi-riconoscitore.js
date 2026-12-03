@@ -102,11 +102,12 @@
       const v = [{ x: -1, y: -alta }, { x: 1, y: -alta }, { x: -1, y: alta }, { x: 1, y: alta }];
       return interpola(inverti ? v.reverse() : v, 24);
     },
-    // cuore in un tratto: dall'incavo in alto, lobo sinistro, punta, lobo destro, di nuovo all'incavo
-    cuore(verso = 1) {
-      const p = [];
-      for (let i = 0; i <= 96; i++) { const t = Math.PI + verso * i / 96 * 2 * Math.PI; const x = 16 * Math.pow(Math.sin(t), 3), y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)); p.push({ x: x / 17, y: y / 17 }); }
-      return p;
+    // clessidra: due triangoli punta contro punta, chiusa, si incrocia una volta al centro
+    clessidra(verso = 1, inizio = 0, largo = 0.8) {
+      const v0 = [{ x: -largo, y: -1 }, { x: largo, y: -1 }, { x: -largo, y: 1 }, { x: largo, y: 1 }];
+      const ord = verso > 0 ? [0, 1, 2, 3] : [0, 2, 1, 3].reverse();
+      const v = []; for (let k = 0; k <= 4; k++) v.push(v0[ord[(k + inizio) % 4]]);
+      return interpola(v, 18);
     },
     // quadrato chiuso, partendo da un angolo qualunque
     quadrato(verso = 1, inizio = 0) {
@@ -140,7 +141,7 @@
   for (const v of [1, -1]) for (let k = 0; k < 5; k++) aggiungi('stella', FORME.stella(v, k));
   for (const v of [1, -1]) for (let k = 0; k < 4; k++) aggiungi('quadrato', FORME.quadrato(v, k));
   for (const inv of [false, true]) for (const al of [0.6, 0.9, 1.2]) aggiungi('zeta', FORME.zeta(inv, al));
-  for (const v of [1, -1]) aggiungi('cuore', FORME.cuore(v));
+  for (const v of [1, -1]) for (let k = 0; k < 4; k++) for (const l of [0.6, 0.9]) aggiungi('clessidra', FORME.clessidra(v, k, l));
 
   G.riconosci = function (punti) {
     if (!punti || punti.length < 10) return null;
@@ -161,13 +162,15 @@
       if (v <= 3) scegli('triangolo');
       else if (v === 4) scegli('quadrato');
       else if (v >= 6) scegli('cerchio');
-    } else if (ris.id === 'cuore') {
-      // il cuore ha i lobi tondi e almeno una punta: un involucro con 3 o 4 vertici è un poligono,
-      // un tratto senza spigoli è un cerchio
-      const v = verticiInvolucro(punti);
-      if (v <= 3) scegli('triangolo'); else if (v === 4 && sc('quadrato') > sc('cuore') - 0.04) scegli('quadrato'); else if (ris.angoli === 0) scegli('cerchio');
+    } else if (ris.id === 'clessidra' || ris.id === 'infinito') {
+      // la clessidra ha i fianchi dritti e si incrocia una volta sola; l'infinito è tutto curve,
+      // la stella si incrocia cinque volte, la zeta mai
+      const n = incroci(punti);
+      if (n >= 3) scegli('stella');
+      else if (n === 0 && ris.id === 'clessidra') scegli('zeta');
+      else scegli(curvatura(punti) < 0.17 ? 'clessidra' : 'infinito');
     } else if (ris.id === 'zeta' && incroci(punti) >= 1) {
-      scegli('infinito'); // la zeta non si incrocia mai, l'infinito sì
+      scegli(curvatura(punti) < 0.17 ? 'clessidra' : 'infinito'); // la zeta non si incrocia mai
     } else if (ris.id === 'zeta' && ris.angoli >= 4) {
       scegli('zigzag'); // una zeta ha due spigoli: con quattro è uno zigzag
     } else if (ris.id === 'spirale' || ris.id === 'stella') {
@@ -204,6 +207,18 @@
     };
     return 2 + dp(ia, ib) + dp(ib, ia);
   }
+  // Quanto il tratto curva di solito: mediana delle svolte, bassa per i tratti a segmenti dritti
+  function curvatura(punti) {
+    const p = ricampiona(punti, 48), k = 2, giri = [];
+    for (let i = k; i < p.length - k; i++) {
+      const a1 = Math.atan2(p[i].y - p[i - k].y, p[i].x - p[i - k].x), a2 = Math.atan2(p[i + k].y - p[i].y, p[i + k].x - p[i].x);
+      let d = Math.abs(a2 - a1); if (d > Math.PI) d = 2 * Math.PI - d; giri.push(d);
+    }
+    giri.sort((a, b) => a - b);
+    return giri[giri.length >> 1];
+  }
+  G._curvatura = p => curvatura(p);
+
   // Quante volte il tratto si incrocia
   function incroci(punti) {
     const p = ricampiona(punti, 48); let n = 0;
@@ -231,7 +246,7 @@
   G.formaGlifo = function (id) {
     const p = { cerchio: FORME.cerchio(1), triangolo: FORME.triangolo(1), zigzag: FORME.zigzag(4).map(q => ({ x: q.x * 2 - 1, y: q.y * 1.6 - 0.45 })),
       spirale: FORME.spirale(2.25), infinito: FORME.infinito().map(q => ({ x: q.x, y: q.y * 1.5 })),
-      stella: FORME.stella(), zeta: FORME.zeta(), cuore: FORME.cuore(), quadrato: FORME.quadrato().map(q => ({ x: q.x * 0.85, y: q.y * 0.85 })) }[id];
+      stella: FORME.stella(), zeta: FORME.zeta(), clessidra: FORME.clessidra(), quadrato: FORME.quadrato().map(q => ({ x: q.x * 0.85, y: q.y * 0.85 })) }[id];
     return p;
   };
   G._FORME = FORME;

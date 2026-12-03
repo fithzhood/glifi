@@ -13,7 +13,7 @@ window.GLIFI = window.GLIFI || {};
     TRATTO_MIN_PX: 70,           // lato minimo del riquadro del glifo
     // punteggio minimo del riconoscitore, per glifo; lo zigzag vuole anche almeno 3 spigoli veri,
     // sennò ogni linea ondeggiante diventa un fulmine
-    SOGLIE_GLIFO: { cerchio: 0.78, triangolo: 0.77, zigzag: 0.78, spirale: 0.76, infinito: 0.74, stella: 0.62, quadrato: 0.76, zeta: 0.72, cuore: 0.75 },
+    SOGLIE_GLIFO: { cerchio: 0.78, triangolo: 0.77, zigzag: 0.78, spirale: 0.76, infinito: 0.74, stella: 0.62, quadrato: 0.76, zeta: 0.72, clessidra: 0.7 },
     CARICA_DURATA: 5,            // s in cui il glifo aspetta il gesto
     CARICA_GRAZIA: 0.25,         // s dopo il glifo in cui i gesti non contano
     PUGNO_TENUTA: 0.12,
@@ -78,7 +78,7 @@ window.GLIFI = window.GLIFI || {};
     { id: 'stella',    nome: 'Stella',    elemento: 'cristallo' },
     { id: 'quadrato',  nome: 'Quadrato',  elemento: 'carta' },
     { id: 'zeta',      nome: 'Zeta',      elemento: 'visione' },
-    { id: 'cuore',     nome: 'Cuore',     elemento: 'famigli' },
+    { id: 'clessidra', nome: 'Clessidra', elemento: 'famigli' },
   ];
 
   // Con la bacchetta la colonna della griglia si sceglie portando la punta in un settore
@@ -104,7 +104,7 @@ window.GLIFI = window.GLIFI || {};
     infinito:  { spingi: 'eco',            alza: 'bolle',     pugno: 'contromagia',    ruota: 'mosaico' },
     stella:    { spingi: 'colpoSulVetro',  alza: 'prisma',       pugno: 'vetroInFrantumi', ruota: 'specchio' },
     zeta:      { spingi: 'negativo',       alza: 'sottosopra',   pugno: 'biancoENero',    ruota: 'spada' },
-    cuore:     { spingi: 'volpe',          alza: 'gufo',         pugno: 'pipistrello',    ruota: 'draghetto' },
+    clessidra: { spingi: 'volpe',          alza: 'gufo',         pugno: 'pipistrello',    ruota: 'draghetto' },
     quadrato:  { spingi: 'aeroplanino',    alza: 'gru',          pugno: 'cartaAccartocciata', ruota: 'coriandoli' },
   };
 
